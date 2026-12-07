@@ -1,0 +1,50 @@
+pipeline {
+    agent any
+
+    environment {
+        COMPOSE_PROJECT_NAME = 'pmng-test'
+        COMPOSE_FILE = 'docker-compose.yml'
+        ENV_FILE = credentials('pmng-env-test')
+        IMAGE_TAG = 'test'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Detener servicios test') {
+            steps {
+                sh '''
+                    export IMAGE_TAG=${IMAGE_TAG}
+                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} down || true
+                '''
+            }
+        }
+
+        stage('Build test') {
+            steps {
+                sh '''
+                    export IMAGE_TAG=${IMAGE_TAG}
+                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} build --no-cache
+                '''
+            }
+        }
+
+        stage('Deploy test') {
+            steps {
+                sh '''
+                    export IMAGE_TAG=${IMAGE_TAG}
+                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} up -d
+                '''
+            }
+        }
+    }
+
+    post {
+        success { echo 'Deploy TEST OK' }
+        failure { echo 'Deploy TEST falló' }
+    }
+}
