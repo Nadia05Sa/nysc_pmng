@@ -1,0 +1,50 @@
+pipeline {
+    agent any
+
+    environment {
+        COMPOSE_PROJECT_NAME = 'pmng-prod'
+        COMPOSE_FILE = 'docker-compose.yml'
+        ENV_FILE = credentials('pmng-env-prod')
+        IMAGE_TAG = 'prod'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Detener servicios prod') {
+            steps {
+                sh '''
+                    export IMAGE_TAG=${IMAGE_TAG}
+                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} down || true
+                '''
+            }
+        }
+
+        stage('Build prod') {
+            steps {
+                sh '''
+                    export IMAGE_TAG=${IMAGE_TAG}
+                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} build --no-cache
+                '''
+            }
+        }
+
+        stage('Deploy prod') {
+            steps {
+                sh '''
+                    export IMAGE_TAG=${IMAGE_TAG}
+                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} up -d
+                '''
+            }
+        }
+    }
+
+    post {
+        success { echo 'Deploy PROD OK' }
+        failure { echo 'Deploy PROD falló' }
+    }
+}

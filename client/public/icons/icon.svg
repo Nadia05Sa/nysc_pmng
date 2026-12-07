@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="PediControl">
+  <rect width="128" height="128" rx="28" fill="#9B82B6"/>
+  <circle cx="64" cy="48" r="22" fill="#F8F6FA"/>
+  <path d="M28 104c6-22 24-34 36-34s30 12 36 34" fill="#F0EAF5"/>
+  <circle cx="64" cy="48" r="8" fill="#9B82B6"/>
+</svg>

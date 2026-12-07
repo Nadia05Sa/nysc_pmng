@@ -1,0 +1,12 @@
+# Uso local: publica puertos para desarrollo (no usar en EC2/prod).
+services:
+  pmng-backend:
+    ports:
+      - "8089:8080"
+
+  pmng-frontend:
+    ports:
+      - "5173:80"
+
+  pmng-proxy:
+    profiles: ["disabled"]

@@ -1,0 +1,18 @@
+{
+  "name": "PediControl",
+  "short_name": "PediControl",
+  "description": "Seguimiento pediátrico y gestión de consultorios",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F6FA",
+  "theme_color": "#9B82B6",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
