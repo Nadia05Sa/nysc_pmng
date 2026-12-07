@@ -1,132 +1,167 @@
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy } from 'react';
+import { createBrowserRouter, RouterProvider, Navigate, Outlet } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { PrivateRoute, PublicRoute, RequireRole } from './routes/RouteGuards';
+import AppShell from './components/layout/AppShell';
+import LoadingState from './components/common/LoadingState';
+import Login from './pages/auth/Login';
+import Bienvenida from './pages/auth/Bienvenida';
+import RecuperarPassword from './pages/auth/RecuperarPassword';
+import RecuperarEnviado from './pages/auth/RecuperarEnviado';
+import NotFound from './pages/NoEncontrado';
+import AccessDenied from './pages/AccesoDenegado';
+import { ROUTES } from './types';
 
-const API_URL = `http://${window.location.hostname || "localhost"}:8089/people`;
+const TutorInicio = lazy(() => import('./pages/tutor/Inicio'));
+const TutorMenores = lazy(() => import('./pages/tutor/Menores'));
+const TutorRegistrarMenor = lazy(() => import('./pages/tutor/RegistrarMenor'));
+const TutorDetalleMenor = lazy(() => import('./pages/tutor/DetalleMenor'));
+const TutorCitas = lazy(() => import('./pages/tutor/Citas'));
+const TutorNuevaCita = lazy(() => import('./pages/tutor/NuevaCita'));
+const TutorDetalleCita = lazy(() => import('./pages/tutor/DetalleCita'));
+const TutorPerfil = lazy(() => import('./pages/tutor/Perfil'));
+
+const PediatraInicio = lazy(() => import('./pages/pediatra/Inicio'));
+const PediatraAgenda = lazy(() => import('./pages/pediatra/Agenda'));
+const PediatraDetalleCita = lazy(() => import('./pages/pediatra/DetalleCita'));
+const PediatraPacientes = lazy(() => import('./pages/pediatra/Pacientes'));
+const PediatraDetallePaciente = lazy(() => import('./pages/pediatra/DetallePaciente'));
+const PediatraRegistrarConsulta = lazy(() => import('./pages/pediatra/RegistrarConsulta'));
+const PediatraCrecimiento = lazy(() => import('./pages/pediatra/Crecimiento'));
+const PediatraVacunacion = lazy(() => import('./pages/pediatra/Vacunacion'));
+const PediatraVacunas = lazy(() => import('./pages/pediatra/Vacunas'));
+const PediatraPerfil = lazy(() => import('./pages/pediatra/Perfil'));
+
+const AdminPanel = lazy(() => import('./pages/admin/Panel'));
+const AdminUsuarios = lazy(() => import('./pages/admin/Usuarios'));
+const AdminPediatras = lazy(() => import('./pages/admin/Pediatras'));
+const AdminConsultorios = lazy(() => import('./pages/admin/Consultorios'));
+const AdminAgenda = lazy(() => import('./pages/admin/Agenda'));
+const AdminCatalogos = lazy(() => import('./pages/admin/Catalogos'));
+const AdminAuditoria = lazy(() => import('./pages/admin/Auditoria'));
+const AdminConfiguracion = lazy(() => import('./pages/admin/Configuracion'));
+const AdminPerfil = lazy(() => import('./pages/admin/Perfil'));
+
+function RootLayout() {
+  return (
+    <AuthProvider>
+      <Outlet />
+    </AuthProvider>
+  );
+}
+
+const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <RootLayout />,
+    children: [
+      { index: true, element: <Navigate to={ROUTES.WELCOME} replace /> },
+      {
+        path: 'bienvenida',
+        element: (
+          <PublicRoute>
+            <Bienvenida />
+          </PublicRoute>
+        ),
+      },
+      {
+        path: 'login',
+        element: (
+          <PublicRoute>
+            <Login />
+          </PublicRoute>
+        ),
+      },
+      {
+        path: 'recuperar',
+        element: (
+          <PublicRoute>
+            <RecuperarPassword />
+          </PublicRoute>
+        ),
+      },
+      {
+        path: 'recuperar/enviado',
+        element: (
+          <PublicRoute>
+            <RecuperarEnviado />
+          </PublicRoute>
+        ),
+      },
+      {
+        element: <PrivateRoute />,
+        children: [
+          {
+            element: <AppShell />,
+            children: [
+              {
+                path: 'tutor',
+                element: <RequireRole allowedRoles={['TUTOR']} />,
+                children: [
+                  { index: true, element: <TutorInicio /> },
+                  { path: 'menores', element: <TutorMenores /> },
+                  { path: 'menores/nuevo', element: <TutorRegistrarMenor /> },
+                  { path: 'menores/:minorId', element: <TutorDetalleMenor /> },
+                  { path: 'citas', element: <TutorCitas /> },
+                  { path: 'citas/nueva', element: <TutorNuevaCita /> },
+                  { path: 'citas/:appointmentId', element: <TutorDetalleCita /> },
+                  { path: 'perfil', element: <TutorPerfil /> },
+                ],
+              },
+              {
+                path: 'pediatra',
+                element: <RequireRole allowedRoles={['PEDIATRA']} />,
+                children: [
+                  { index: true, element: <PediatraInicio /> },
+                  { path: 'agenda', element: <PediatraAgenda /> },
+                  { path: 'citas/:appointmentId', element: <PediatraDetalleCita /> },
+                  { path: 'pacientes', element: <PediatraPacientes /> },
+                  { path: 'pacientes/:minorId', element: <PediatraDetallePaciente /> },
+                  { path: 'consultas/nueva', element: <PediatraRegistrarConsulta /> },
+                  { path: 'pacientes/:minorId/crecimiento', element: <PediatraCrecimiento /> },
+                  { path: 'pacientes/:minorId/vacunacion', element: <PediatraVacunacion /> },
+                  { path: 'vacunas', element: <PediatraVacunas /> },
+                  { path: 'perfil', element: <PediatraPerfil /> },
+                ],
+              },
+              {
+                path: 'admin',
+                element: <RequireRole allowedRoles={['ADMIN', 'ADMINISTRADOR']} />,
+                children: [
+                  { index: true, element: <AdminPanel /> },
+                  { path: 'usuarios', element: <AdminUsuarios /> },
+                  { path: 'pediatras', element: <AdminPediatras /> },
+                  { path: 'consultorios', element: <AdminConsultorios /> },
+                  { path: 'agenda', element: <AdminAgenda /> },
+                  { path: 'catalogos', element: <AdminCatalogos /> },
+                  { path: 'auditoria', element: <AdminAuditoria /> },
+                  { path: 'configuracion', element: <AdminConfiguracion /> },
+                  { path: 'perfil', element: <AdminPerfil /> },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      { path: 'acceso-denegado', element: <AccessDenied /> },
+      { path: 'no-encontrado', element: <NotFound /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+]);
 
 export default function App() {
-  const [name, setName] = useState("");
-  const [people, setPeople] = useState([]);
-  const [message, setMessage] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-
-  const loadPeople = useCallback(async () => {
-    setIsLoading(true);
-
-    try {
-      const response = await fetch(API_URL);
-      const result = await response.json();
-
-      if (!response.ok || result.error) {
-        setMessage(result.message || "No se pudieron cargar las personas");
-        setPeople([]);
-        return;
-      }
-
-      setMessage("");
-      setPeople(Array.isArray(result.data) ? result.data : []);
-    } catch {
-      setMessage("No se pudo conectar con el backend");
-      setPeople([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const timeoutId = window.setTimeout(() => {
-      loadPeople();
-    }, 0);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [loadPeople]);
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      setMessage("El nombre es obligatorio");
-      return;
-    }
-
-    setIsSaving(true);
-    try {
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ name: trimmedName }),
-      });
-      const result = await response.json();
-
-      if (!response.ok || result.error) {
-        throw new Error(result.message || "No se pudo guardar la persona");
-      }
-
-      setName("");
-      await loadPeople();
-    } catch (error) {
-      setMessage(error.message || "No se pudo guardar la persona");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
   return (
-    <main className="container py-4">
-      <h1 className="mb-4">Personas</h1>
-
-      <form className="row g-3 mb-3" onSubmit={handleSubmit}>
-        <div className="col-12 col-md-8">
-          <label htmlFor="name" className="form-label">Nombre</label>
-          <input
-            id="name"
-            name="name"
-            type="text"
-            className="form-control"
-            placeholder="Nombre"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            disabled={isSaving}
-            required
-          />
+    <Suspense
+      fallback={
+        <div className="pc-app">
+          <div className="pc-auth">
+            <LoadingState message="Cargando PediControl…" />
+          </div>
         </div>
-        <div className="col-12 col-md-4 d-flex align-items-end">
-          <button type="submit" className="btn btn-primary" disabled={isSaving}>
-            {isSaving ? "Guardando..." : "Enviar"}
-          </button>
-        </div>
-      </form>
-
-      {message && <p className="alert alert-info">{message}</p>}
-
-      <table className="table table-striped">
-        <thead>
-          <tr>
-            <th scope="col">ID</th>
-            <th scope="col">Nombre</th>
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading ? (
-            <tr>
-              <td colSpan="2">Cargando...</td>
-            </tr>
-          ) : people.length === 0 ? (
-            <tr>
-              <td colSpan="2">No hay personas registradas</td>
-            </tr>
-          ) : (
-            people.map((person) => (
-              <tr key={person.id}>
-                <td>{person.id}</td>
-                <td>{person.name}</td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </main>
+      }
+    >
+      <RouterProvider router={router} />
+    </Suspense>
   );
 }
