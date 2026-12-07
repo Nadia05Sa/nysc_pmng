@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -6,14 +5,22 @@ pipeline {
         COMPOSE_PROJECT_NAME = 'pmng'
         COMPOSE_FILE = 'docker-compose.yml'
         ENV_FILE = credentials('pmng-env')
+        IMAGE_TAG = "${env.BRANCH_NAME == 'prod' ? 'prod' : (env.BRANCH_NAME == 'test' ? 'test' : 'dev')}"
     }
 
     stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
         stage('Detener servicios') {
             steps {
-                echo 'Deteniendo contenedores...'
+                echo "Deteniendo contenedores (${IMAGE_TAG})..."
                 sh '''
-                    docker-compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} down
+                    export IMAGE_TAG=${IMAGE_TAG}
+                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} down || true
                 '''
             }
         }
@@ -22,9 +29,9 @@ pipeline {
             steps {
                 echo 'Eliminando imagenes anteriores...'
                 sh '''
+                    export IMAGE_TAG=${IMAGE_TAG}
                     IMAGES=$(docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} config --images | sort -u)
-
-                    for IMAGE in "$IMAGES"; do
+                    for IMAGE in $IMAGES; do
                         echo "Eliminando imagen: $IMAGE"
                         docker rmi "$IMAGE" || true
                     done
@@ -36,6 +43,7 @@ pipeline {
             steps {
                 echo 'Construyendo nuevas imagenes...'
                 sh '''
+                    export IMAGE_TAG=${IMAGE_TAG}
                     docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} build --no-cache
                 '''
             }
@@ -45,6 +53,7 @@ pipeline {
             steps {
                 echo 'Levantando servicios...'
                 sh '''
+                    export IMAGE_TAG=${IMAGE_TAG}
                     docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} up -d
                 '''
             }
@@ -53,11 +62,10 @@ pipeline {
 
     post {
         success {
-            echo 'Ejecucion de pipeline finalizada...'
+            echo 'Pipeline finalizado correctamente.'
         }
-
         failure {
-            echo 'Error durante la ejecución del pipeline...'
+            echo 'Error durante la ejecución del pipeline.'
         }
     }
 }

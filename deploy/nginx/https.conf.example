@@ -1,0 +1,51 @@
+# Copiar a default.conf (o incluir) cuando DuckDNS + certbot ya emitieron el certificado.
+# Sustituir TU_DOMINIO.duckdns.org por el dominio real del EC2.
+
+upstream pmng_frontend {
+    server pmng-frontend:80;
+}
+
+upstream pmng_backend {
+    server pmng-backend:8080;
+}
+
+server {
+    listen 80;
+    server_name TU_DOMINIO.duckdns.org;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    server_name TU_DOMINIO.duckdns.org;
+
+    ssl_certificate     /etc/letsencrypt/live/TU_DOMINIO.duckdns.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/TU_DOMINIO.duckdns.org/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    location /api/ {
+        proxy_pass http://pmng_backend/api/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+
+    location / {
+        proxy_pass http://pmng_frontend/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}
