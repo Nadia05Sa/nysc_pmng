@@ -11,8 +11,8 @@ services:
       DC_DB_NAME: ${ENV_DB_NAME}
       DC_DB_USER: ${ENV_DB_USER}
       DC_DB_PASS: ${ENV_DB_PASS}
-      JWT_SECRET: ${JWT_SECRET}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://${DOMAIN},http://${DOMAIN},http://localhost}
+      JWT_SECRET: ${JWT_SECRET:-cambia_esta_clave_jwt_larga}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1}
     expose:
       - "8080"
     networks:

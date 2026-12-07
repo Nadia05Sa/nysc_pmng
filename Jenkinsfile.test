@@ -4,41 +4,53 @@ pipeline {
     environment {
         COMPOSE_PROJECT_NAME = 'pmng-test'
         COMPOSE_FILE = 'docker-compose.yml'
-        ENV_FILE = credentials('pmng-env-test')
         IMAGE_TAG = 'test'
     }
 
     stages {
-        stage('Checkout') {
+        stage('Verificar Docker') {
             steps {
-                checkout scm
+                sh '''
+                    if ! docker info >/dev/null 2>&1; then
+                      echo "ERROR: Docker no está corriendo. Abre Docker Desktop y vuelve a lanzar el job."
+                      exit 1
+                    fi
+                    docker network inspect pmng-net >/dev/null 2>&1 || docker network create pmng-net
+                '''
             }
         }
 
         stage('Detener servicios test') {
             steps {
-                sh '''
-                    export IMAGE_TAG=${IMAGE_TAG}
-                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} down || true
-                '''
+                withCredentials([file(credentialsId: 'pmng-env-test', variable: 'ENV_FILE')]) {
+                    sh '''
+                        export IMAGE_TAG=${IMAGE_TAG}
+                        docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file "$ENV_FILE" down || true
+                    '''
+                }
             }
         }
 
         stage('Build test') {
             steps {
-                sh '''
-                    export IMAGE_TAG=${IMAGE_TAG}
-                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} build --no-cache
-                '''
+                withCredentials([file(credentialsId: 'pmng-env-test', variable: 'ENV_FILE')]) {
+                    sh '''
+                        export IMAGE_TAG=${IMAGE_TAG}
+                        docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file "$ENV_FILE" build --no-cache
+                    '''
+                }
             }
         }
 
         stage('Deploy test') {
             steps {
-                sh '''
-                    export IMAGE_TAG=${IMAGE_TAG}
-                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} up -d
-                '''
+                withCredentials([file(credentialsId: 'pmng-env-test', variable: 'ENV_FILE')]) {
+                    sh '''
+                        export IMAGE_TAG=${IMAGE_TAG}
+                        docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file "$ENV_FILE" up -d
+                        docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file "$ENV_FILE" ps
+                    '''
+                }
             }
         }
     }
