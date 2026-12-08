@@ -12,11 +12,12 @@ services:
       DC_DB_USER: ${ENV_DB_USER}
       DC_DB_PASS: ${ENV_DB_PASS}
       JWT_SECRET: ${JWT_SECRET:-cambia_esta_clave_jwt_larga}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://nadyta.duckdns.org,http://localhost,http://127.0.0.1}
     expose:
       - "8080"
     networks:
       - pmng-net
+      - proxy-net
     restart: unless-stopped
 
   pmng-frontend:
@@ -24,17 +25,36 @@ services:
     build:
       context: ./client
       args:
-        VITE_API_BASE_URL: ""
+        VITE_BASE: ${VITE_BASE:-/pmng/}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/pmng-api}
     container_name: pmng-cliente
     expose:
       - "80"
     networks:
       - pmng-net
+      - proxy-net
     restart: unless-stopped
     depends_on:
       - pmng-backend
 
+  pmng-mysql:
+    image: mysql:8.0
+    container_name: pmng-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${ENV_DB_PASS:-root}
+      MYSQL_DATABASE: ${ENV_DB_NAME:-people-dev}
+    volumes:
+      - pmng-mysql-data:/var/lib/mysql
+    expose:
+      - "3306"
+    networks:
+      - pmng-net
+    restart: unless-stopped
+    command: ["--default-authentication-plugin=mysql_native_password", "--character-set-server=utf8mb4"]
+
+  # Solo para entornos sin proxy externo ya montado (EC2 usa ~/enviroment/nginx)
   pmng-proxy:
+    profiles: ["local-proxy"]
     image: nginx:alpine
     container_name: pmng-proxy
     volumes:
@@ -45,7 +65,7 @@ services:
       - "80:80"
       - "443:443"
     networks:
-      - pmng-net
+      - proxy-net
     depends_on:
       - pmng-frontend
       - pmng-backend
@@ -54,3 +74,9 @@ services:
 networks:
   pmng-net:
     external: true
+  proxy-net:
+    external: true
+    name: ${PROXY_NETWORK:-enviroment_default}
+
+volumes:
+  pmng-mysql-data:

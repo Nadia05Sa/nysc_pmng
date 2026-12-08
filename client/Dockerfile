@@ -11,8 +11,10 @@ RUN npm ci
 
 COPY . .
 
-# Cadena vacía = mismo origen vía proxy inverso (/api/v1)
+# Producción detrás de proxy: VITE_BASE=/pmng/ y VITE_API_BASE_URL=/pmng-api
+ARG VITE_BASE=/
 ARG VITE_API_BASE_URL=
+ENV VITE_BASE=$VITE_BASE
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 
 RUN npm run build

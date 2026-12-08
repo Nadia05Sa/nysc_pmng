@@ -57,6 +57,8 @@ function RootLayout() {
   );
 }
 
+const routerBasename = (import.meta.env.BASE_URL || '/').replace(/\/$/, '') || undefined;
+
 const router = createBrowserRouter([
   {
     path: '/',
@@ -162,7 +164,7 @@ const router = createBrowserRouter([
       { path: '*', element: <NotFound /> },
     ],
   },
-]);
+], { basename: routerBasename });
 
 export default function App() {
   return (
