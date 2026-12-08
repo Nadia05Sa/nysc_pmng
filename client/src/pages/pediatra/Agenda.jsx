@@ -33,33 +33,24 @@ export default function Agenda() {
   if (loading) return <LoadingState message="Cargando citas…" />;
 
   return (
-    <div>
+    <div className="pc-stack">
       <PageHeader
         title="Citas"
         subtitle="Agenda del consultorio autorizado"
         action={
-          <button
-            type="button"
-            className="pc-btn pc-btn-primary"
-            style={{ minHeight: 44, padding: '8px 12px' }}
-            onClick={() => navigate(ROUTES.PEDIATRA_CONSULTA_NEW)}
-          >
-            Nueva consulta
+          <button type="button" className="pc-btn pc-btn-primary" onClick={() => navigate(ROUTES.PEDIATRA_CITA_NEW)}>
+            + Crear cita
           </button>
         }
       />
 
-      <div className="pc-field">
+      <div className="pc-field pc-filter-field">
         <label htmlFor="cita-filter" className="pc-label">Filtrar por estado</label>
-        <select
-          id="cita-filter"
-          className="pc-select"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        >
+        <select id="cita-filter" className="pc-select" value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="todas">Todas</option>
           <option value="pendiente">Pendientes</option>
           <option value="solicitada">Solicitudes</option>
+          <option value="programada">Programadas</option>
           <option value="confirmada">Confirmadas</option>
           <option value="cancelada">Canceladas</option>
         </select>
@@ -69,9 +60,7 @@ export default function Agenda() {
       {error && (
         <>
           <Alert message={error} variant="danger" dismissible onDismiss={() => setError('')} />
-          <button type="button" className="pc-btn pc-btn-secondary pc-btn-block" style={{ marginBottom: 14 }} onClick={load}>
-            Reintentar
-          </button>
+          <button type="button" className="pc-btn pc-btn-secondary" onClick={load}>Reintentar</button>
         </>
       )}
 
@@ -81,18 +70,35 @@ export default function Agenda() {
           message={filter === 'todas' ? 'No hay citas registradas.' : 'Ninguna cita coincide con el filtro.'}
         />
       ) : (
-        <div className="pc-list pc-list-dense">
-          {filtered.map((cita) => (
-            <Link key={cita.id} to={`/pediatra/citas/${cita.id}`} className="pc-list-item">
-              <div>
-                <strong>{cita.menorNombre || 'Paciente'}</strong>
-                <div className="pc-help">
-                  {cita.inicio ? new Date(cita.inicio).toLocaleString('es-MX') : 'Sin fecha'}
-                </div>
-              </div>
-              <StatusBadge status={cita.estado || 'pendiente'} />
-            </Link>
-          ))}
+        <div className="pc-panel">
+          <div className="pc-table-wrap">
+            <table className="pc-table">
+              <thead>
+                <tr>
+                  <th>Paciente</th>
+                  <th>Fecha</th>
+                  <th>Hora</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((cita) => (
+                  <tr key={cita.id}>
+                    <td>{cita.menorNombre || 'Paciente'}</td>
+                    <td>{cita.inicio ? new Date(cita.inicio).toLocaleDateString('es-MX') : '-'}</td>
+                    <td>
+                      {cita.inicio
+                        ? new Date(cita.inicio).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
+                        : '-'}
+                    </td>
+                    <td><StatusBadge status={cita.estado || 'pendiente'} /></td>
+                    <td><Link to={`/pediatra/citas/${cita.id}`}>Ver detalle →</Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

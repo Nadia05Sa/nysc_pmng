@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
 import { adminService } from '../../services';
-import { Alert, EmptyState, LoadingState } from '../../components/common';
+import { Alert, EmptyState, LoadingState, StatusBadge } from '../../components/common';
 import PageHeader from '../../components/layout/PageHeader';
 
 export default function Consultorios() {
@@ -17,28 +16,28 @@ export default function Consultorios() {
       .finally(() => setLoading(false));
   }, []);
 
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter((item) =>
+      `${item.nombre || ''} ${item.correo || ''} ${item.consultorio || ''} ${item.ciudad || ''}`.toLowerCase().includes(q),
+    );
+  }, [items, query]);
+
   if (loading) return <LoadingState message="Cargando consultorios…" />;
 
-  const filtered = items.filter((item) => {
-    const haystack = `${item.nombre || ''} ${item.correo || ''} ${item.consultorio || ''}`.toLowerCase();
-    return haystack.includes(query.trim().toLowerCase());
-  });
-
   return (
-    <div>
-      <PageHeader
-        title="Consultorios"
-        subtitle="Contacto, dirección y estado operativo"
-      />
+    <div className="pc-stack">
+      <PageHeader title="Consultorios" subtitle="Contacto, dirección y estado operativo" />
 
-      <div className="pc-field">
+      <div className="pc-field pc-filter-field">
         <label htmlFor="clinic-search" className="pc-label">Buscar</label>
         <input
           id="clinic-search"
           className="pc-input"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Nombre, correo o consultorio"
+          placeholder="Nombre, correo, ciudad o consultorio"
         />
       </div>
 
@@ -47,26 +46,41 @@ export default function Consultorios() {
       {filtered.length === 0 ? (
         <EmptyState
           title={query ? 'Sin resultados' : 'Sin consultorios'}
-          message={query ? 'Ningún consultorio coincide con la búsqueda.' : 'Crea un consultorio para comenzar.'}
+          message={query ? 'Ningún consultorio coincide con la búsqueda.' : 'Aún no hay consultorios registrados.'}
         />
       ) : (
-        <div className="pc-list">
-          {filtered.map((item) => (
-            <div key={item.id || item.correo} className="pc-card">
-              <strong>{item.nombre || item.consultorio || 'Consultorio'}</strong>
-              <div className="pc-help" style={{ marginTop: 6 }}>
-                {item.correo || 'Sin correo'} · {item.telefono || 'Sin teléfono'}
-              </div>
-              <div className="pc-help">
-                {item.direccion || 'Sin dirección registrada'} · Estado: {item.estado || 'activo'}
-              </div>
-              <div style={{ marginTop: 12 }}>
-                <Link to="/admin/pediatras" className="pc-btn pc-btn-secondary" style={{ minHeight: 44 }}>
-                  Ver detalle / editar
-                </Link>
-              </div>
-            </div>
-          ))}
+        <div className="pc-panel">
+          <div className="pc-table-wrap">
+            <table className="pc-table">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Contacto</th>
+                  <th>Dirección</th>
+                  <th>Ciudad</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((item) => (
+                  <tr key={item.id || item.correo}>
+                    <td>{item.nombre || item.consultorio || 'Consultorio'}</td>
+                    <td>
+                      <div>{item.correo || 'Sin correo'}</div>
+                      <div className="pc-help">{item.telefono || 'Sin teléfono'}</div>
+                    </td>
+                    <td>{item.direccion || '-'}</td>
+                    <td>
+                      {[item.ciudad, item.estadoGeo || item.entidad, item.codigoPostal]
+                        .filter(Boolean)
+                        .join(', ') || '-'}
+                    </td>
+                    <td><StatusBadge status={item.estado || 'activo'} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

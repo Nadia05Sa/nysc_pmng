@@ -17,8 +17,14 @@ export default function OfflineBanner() {
   if (!offline) return null;
 
   return (
-    <div className="pc-alert pc-alert-warning" role="status" style={{ marginBottom: 12 }}>
-      Estás fuera de línea. Algunas acciones no se sincronizarán hasta recuperar conexión.
+    <div className="pc-alert pc-alert-warning" role="status">
+      <span className="pc-alert__icon" aria-hidden="true">⚠</span>
+      <div className="pc-alert__body">
+        <strong className="pc-alert__title">Sin conexión</strong>
+        <div className="pc-alert__message">
+          Estás fuera de línea. Algunas acciones no se sincronizarán hasta recuperar conexión.
+        </div>
+      </div>
     </div>
   );
 }

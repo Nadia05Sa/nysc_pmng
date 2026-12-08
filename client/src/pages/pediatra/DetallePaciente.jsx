@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { minorService } from '../../services';
-import { Button, LoadingState, Alert } from '../../components/common';
+import { Alert, LoadingState, StatusBadge } from '../../components/common';
 import PageHeader from '../../components/layout/PageHeader';
+import { CLINIC_NAME } from '../../components/layout/navConfig';
 
 export default function DetallePaciente() {
   const { minorId } = useParams();
@@ -12,46 +13,64 @@ export default function DetallePaciente() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    minorService.get(minorId).then((data) => {
-      setMinor(data);
-      setLoading(false);
-    }).catch((err) => {
-      setError(err.message || 'No se pudo cargar el paciente');
-      setLoading(false);
-    });
+    minorService.get(minorId)
+      .then((data) => setMinor(data))
+      .catch((err) => setError(err.message || 'No se pudo cargar el paciente'))
+      .finally(() => setLoading(false));
   }, [minorId]);
 
-  if (loading) return <LoadingState />;
+  if (loading) return <LoadingState message="Cargando expediente…" />;
   if (error) return <Alert message={error} variant="danger" dismissible onDismiss={() => setError('')} />;
   if (!minor) return null;
 
   return (
-    <div className="container py-4">
-      <PageHeader
-        title="Expediente del paciente"
-        subtitle={minor.nombre || ''}
-        breadcrumb={[{ label: 'Pacientes', link: '/pediatra/pacientes' }, { label: 'Expediente' }]}
-      />
-      <div className="row">
-        <div className="col-md-8">
-          <div className="card shadow-sm">
-            <div className="card-body">
-              <h2 className="card-title">{minor.nombre}</h2>
-              <p className="text-muted">ID: {minor.id} · Tutor: {minor.tutorId}</p>
-              <hr />
-              <p><strong>Fecha de nacimiento:</strong> {minor.fechaNacimiento}</p>
-              <p><strong>Género:</strong> {minor.genero}</p>
-              <p><strong>Estado:</strong> {minor.estado || 'Activo'}</p>
+    <div className="pc-stack">
+      <PageHeader title="Expediente del paciente" subtitle={minor.nombre || ''} />
+
+      <div className="pc-page-grid">
+        <section className="pc-panel">
+          <h3 className="pc-section-title">{minor.nombre}</h3>
+          <div className="pc-form-grid">
+            <div className="pc-field">
+              <span className="pc-label">Fecha de nacimiento</span>
+              <p className="pc-value">{minor.fechaNacimiento || '—'}</p>
+            </div>
+            <div className="pc-field">
+              <span className="pc-label">Sexo registrado</span>
+              <p className="pc-value">{minor.genero || minor.sexo || '—'}</p>
+            </div>
+            <div className="pc-field">
+              <span className="pc-label">Tutor autorizado</span>
+              <p className="pc-value">{minor.tutorNombre || minor.tutorId || '—'}</p>
+            </div>
+            <div className="pc-field">
+              <span className="pc-label">Consultorio</span>
+              <p className="pc-value">{minor.consultorio || CLINIC_NAME}</p>
+            </div>
+            <div className="pc-field">
+              <span className="pc-label">Estado</span>
+              <StatusBadge status={minor.estado || 'activo'} />
             </div>
           </div>
-        </div>
-        <div className="col-md-4">
-          <div className="d-grid gap-2">
-            <Button variant="outline" onClick={() => navigate('/pediatra/pacientes')}>Volver a pacientes</Button>
-            <Button variant="outline" onClick={() => navigate(`/pediatra/pacientes/${minor.id}/crecimiento`)}>Crecimiento</Button>
-            <Button variant="outline" onClick={() => navigate(`/pediatra/pacientes/${minor.id}/vacunacion`)}>Vacunación</Button>
+        </section>
+
+        <section className="pc-panel">
+          <h3 className="pc-section-title">Accesos del expediente</h3>
+          <div className="pc-stack-tight">
+            <button type="button" className="pc-btn pc-btn-primary pc-btn-block" onClick={() => navigate(`/pediatra/pacientes/${minor.id}/crecimiento`)}>
+              Crecimiento
+            </button>
+            <button type="button" className="pc-btn pc-btn-secondary pc-btn-block" onClick={() => navigate(`/pediatra/pacientes/${minor.id}/vacunacion`)}>
+              Vacunas
+            </button>
+            <button type="button" className="pc-btn pc-btn-secondary pc-btn-block" onClick={() => navigate('/pediatra/consultas/nueva')}>
+              Registrar consulta
+            </button>
+            <button type="button" className="pc-btn pc-btn-outline pc-btn-block" onClick={() => navigate('/pediatra/pacientes')}>
+              Volver al listado
+            </button>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

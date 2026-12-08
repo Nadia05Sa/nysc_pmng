@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { appointmentService, minorService } from '../../services';
 import { Alert, EmptyState, LoadingState, StatusBadge } from '../../components/common';
-import PageHeader from '../../components/layout/PageHeader';
+import { useAuth } from '../../hooks/useAuth';
+import { CLINIC_NAME } from '../../components/layout/navConfig';
 import { ROUTES } from '../../types';
 
 function isSameDay(value) {
@@ -19,8 +20,21 @@ function isSameMonth(value) {
   return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
 }
 
+function Metric({ title, value, note }) {
+  return (
+    <div className="pc-stat">
+      <div>
+        <span>{title}</span>
+        <div className="pc-help">{note}</div>
+      </div>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+
 export default function Inicio() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [citas, setCitas] = useState([]);
   const [pacientes, setPacientes] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -50,68 +64,82 @@ export default function Inicio() {
     const month = citas.filter((c) => isSameMonth(c.inicio));
     const pending = citas.filter((c) => {
       const estado = String(c.estado || '').toLowerCase();
-      return estado === 'pendiente' || estado === 'solicitada';
+      return estado === 'pendiente' || estado === 'solicitada' || estado === 'programada';
     });
+    const confirmedToday = today.filter((c) => String(c.estado || '').toLowerCase() === 'confirmada').length;
     return {
       pacientes: pacientes.length,
       hoy: today.length,
       mes: month.length,
       pendientes: pending.length,
-      todayList: today.slice(0, 4),
+      todayNote: `${confirmedToday} confirmadas · ${Math.max(today.length - confirmedToday, 0)} programadas`,
+      todayList: [...today].sort((a, b) => new Date(a.inicio) - new Date(b.inicio)).slice(0, 6),
+      recentPatients: pacientes.slice(0, 5),
     };
   }, [citas, pacientes]);
 
   if (loading) return <LoadingState message="Cargando panel del consultorio…" />;
 
-  return (
-    <div>
-      <PageHeader
-        title="Inicio"
-        subtitle="Resumen del consultorio autorizado"
-      />
+  const firstName = (user?.nombre || 'Pediatra').split(' ')[0];
+  const todayLabel = new Date().toLocaleDateString('es-MX', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 
-      <div className="pc-demo-banner" role="note">
-        Datos de demostración coherentes entre vistas. Solo se muestran registros clínicos; sin percentiles ni diagnósticos automáticos.
+  return (
+    <div className="pc-stack">
+      <div className="pc-context-row">
+        <span className="pc-help">{CLINIC_NAME} / Pediatra</span>
+        <span className="pc-help">{todayLabel}</span>
+        <span className="pc-badge">Demostración</span>
+      </div>
+
+      <div className="pc-hero">
+        <h2 className="pc-title-display">Tu día, en perspectiva</h2>
+        <p className="pc-subtitle">
+          {user?.nombre || 'Pediatra'} · {CLINIC_NAME}
+        </p>
+      </div>
+
+      <div className="pc-panel">
+        <h3 className="pc-section-title">Buen día, {firstName}</h3>
+        <p className="pc-lede">
+          Todo lo importante para acompañar a tus pacientes, en un solo lugar.
+        </p>
+        <span className="pc-badge pc-badge-success">Consultorio activo</span>
       </div>
 
       {error && (
         <>
           <Alert message={error} variant="danger" dismissible onDismiss={() => setError('')} />
-          <button type="button" className="pc-btn pc-btn-secondary pc-btn-block" style={{ marginBottom: 14 }} onClick={load}>
-            Reintentar
-          </button>
+          <button type="button" className="pc-btn pc-btn-secondary" onClick={load}>Reintentar</button>
         </>
       )}
 
-      <div className="pc-stat-grid" style={{ marginBottom: 16 }}>
-        <div className="pc-stat"><span>Pacientes activos</span><strong>{stats.pacientes}</strong></div>
-        <div className="pc-stat"><span>Citas del día</span><strong>{stats.hoy}</strong></div>
-        <div className="pc-stat"><span>Consultas del mes</span><strong>{stats.mes}</strong></div>
-        <div className="pc-stat"><span>Citas pendientes</span><strong>{stats.pendientes}</strong></div>
+      <div className="pc-stat-grid">
+        <Metric title="Pacientes activos" value={stats.pacientes} note={`Solo ${CLINIC_NAME}`} />
+        <Metric title="Citas de hoy" value={stats.hoy} note={stats.todayNote} />
+        <Metric title="Consultas este mes" value={stats.mes} note="Registros del mes actual" />
+        <Metric title="Citas pendientes" value={stats.pendientes} note="Por confirmar" />
+      </div>
+
+      <div className="pc-quick-grid">
+        <button type="button" className="pc-btn pc-btn-primary" onClick={() => navigate(ROUTES.PEDIATRA_PACIENTE_NEW)}>
+          + Registrar paciente
+        </button>
+        <button type="button" className="pc-btn pc-btn-secondary" onClick={() => navigate(ROUTES.PEDIATRA_CONSULTA_NEW)}>
+          + Registrar consulta
+        </button>
+        <button type="button" className="pc-btn pc-btn-secondary" onClick={() => navigate(ROUTES.PEDIATRA_CITA_NEW)}>
+          + Crear cita
+        </button>
       </div>
 
       <div className="pc-page-grid">
-        <section>
-          <h3 className="pc-section-title">Accesos rápidos</h3>
-          <div className="pc-quick-grid">
-            <button type="button" className="pc-btn pc-btn-primary" onClick={() => navigate(ROUTES.PEDIATRA_PACIENTES)}>
-              Registrar / ver pacientes
-            </button>
-            <button type="button" className="pc-btn pc-btn-secondary" onClick={() => navigate(ROUTES.PEDIATRA_CONSULTA_NEW)}>
-              Registrar consulta
-            </button>
-            <button type="button" className="pc-btn pc-btn-outline" onClick={() => navigate(ROUTES.PEDIATRA_AGENDA)}>
-              Crear / ver citas
-            </button>
-          </div>
-        </section>
-
-        <section>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <h3 className="pc-section-title" style={{ marginBottom: 0 }}>Citas de hoy</h3>
-            <Link to={ROUTES.PEDIATRA_AGENDA} className="pc-help">Ver agenda</Link>
-          </div>
-
+        <section className="pc-panel">
+          <h3 className="pc-section-title">Próximas citas de hoy</h3>
           {stats.todayList.length === 0 ? (
             <EmptyState
               title="No hay citas hoy"
@@ -120,18 +148,63 @@ export default function Inicio() {
               actionLabel="Ir a citas"
             />
           ) : (
-            <div className="pc-list">
-              {stats.todayList.map((cita) => (
-                <Link key={cita.id} to={`/pediatra/citas/${cita.id}`} className="pc-list-item">
-                  <div>
-                    <strong>{cita.menorNombre || 'Paciente'}</strong>
-                    <div className="pc-help">
-                      {cita.inicio ? new Date(cita.inicio).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : 'Sin hora'}
-                    </div>
-                  </div>
-                  <StatusBadge status={cita.estado || 'pendiente'} />
-                </Link>
-              ))}
+            <div className="pc-table-wrap">
+              <table className="pc-table">
+                <thead>
+                  <tr>
+                    <th>Paciente</th>
+                    <th>Fecha</th>
+                    <th>Hora</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stats.todayList.map((cita) => (
+                    <tr key={cita.id}>
+                      <td>
+                        <Link to={`/pediatra/citas/${cita.id}`}>{cita.menorNombre || 'Paciente'}</Link>
+                      </td>
+                      <td>{cita.inicio ? new Date(cita.inicio).toLocaleDateString('es-MX') : '-'}</td>
+                      <td>
+                        {cita.inicio
+                          ? new Date(cita.inicio).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
+                          : '-'}
+                      </td>
+                      <td><StatusBadge status={cita.estado || 'programada'} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section className="pc-panel">
+          <h3 className="pc-section-title">Pacientes recientes</h3>
+          {stats.recentPatients.length === 0 ? (
+            <EmptyState title="Sin pacientes" message="Aún no hay pacientes autorizados." />
+          ) : (
+            <div className="pc-table-wrap">
+              <table className="pc-table">
+                <thead>
+                  <tr>
+                    <th>Registro</th>
+                    <th>Detalle</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stats.recentPatients.map((p) => (
+                    <tr key={p.id}>
+                      <td>{p.nombre}</td>
+                      <td className="pc-meta">{p.fechaNacimiento || 'Sin fecha'} · {CLINIC_NAME}</td>
+                      <td>
+                        <Link to={`/pediatra/pacientes/${p.id}`}>Ver expediente →</Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </section>

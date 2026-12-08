@@ -13,26 +13,47 @@ export default function AdminPerfil() {
   };
 
   return (
-    <div>
+    <div className="pc-stack">
       <PageHeader title="Perfil" subtitle="Preferencias, notificaciones y seguridad" />
 
-      <div className="pc-card pc-profile-card" style={{ marginBottom: 12 }}>
-        <p className="pc-help" style={{ marginBottom: 4 }}>Cuenta</p>
-        <strong>{user?.nombre || 'Administrador'}</strong>
-        <div className="pc-help" style={{ marginTop: 6 }}>{user?.correo}</div>
-        <div style={{ marginTop: 10 }}>
-          <span className="pc-badge">Administrador</span>
+      <section className="pc-panel">
+        <h3 className="pc-section-title">Cuenta</h3>
+        <div className="pc-form-grid">
+          <div className="pc-field">
+            <span className="pc-label">Nombre</span>
+            <p className="pc-value">{user?.nombre || 'Administrador'}</p>
+          </div>
+          <div className="pc-field">
+            <span className="pc-label">Correo</span>
+            <p className="pc-value">{user?.correo || '—'}</p>
+          </div>
+          <div className="pc-field">
+            <span className="pc-label">Rol</span>
+            <span className="pc-badge">Administrador</span>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div className="pc-list">
-        <div className="pc-list-item"><span>Preferencias de idioma</span><span className="pc-help">Español</span></div>
-        <div className="pc-list-item"><span>Notificaciones</span><span className="pc-badge">Activas</span></div>
-        <div className="pc-list-item"><span>Privacidad</span><span className="pc-help">Sin acceso a expedientes</span></div>
-      </div>
+      <section className="pc-panel">
+        <h3 className="pc-section-title">Preferencias</h3>
+        <div className="pc-list">
+          <div className="pc-list-item">
+            <span>Idioma</span>
+            <span className="pc-help">Español</span>
+          </div>
+          <div className="pc-list-item">
+            <span>Notificaciones</span>
+            <span className="pc-badge pc-badge-success">Activas</span>
+          </div>
+          <div className="pc-list-item">
+            <span>Privacidad</span>
+            <span className="pc-help">Sin acceso a expedientes</span>
+          </div>
+        </div>
+      </section>
 
       <div className="pc-actions">
-        <button type="button" className="pc-btn pc-btn-danger pc-btn-block" onClick={handleLogout}>
+        <button type="button" className="pc-btn pc-btn-danger" onClick={handleLogout}>
           Cerrar sesión
         </button>
       </div>

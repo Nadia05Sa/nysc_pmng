@@ -1,18 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { adminService } from '../../services';
-import { LoadingState, EmptyState, Alert, StatusBadge } from '../../components/common';
+import { Alert, EmptyState, LoadingState, StatusBadge } from '../../components/common';
 import PageHeader from '../../components/layout/PageHeader';
+import { CLINIC_NAME } from '../../components/layout/navConfig';
 
 const emptyForm = {
   nombre: '',
   correo: '',
-  password: '',
   rol: 'TUTOR',
-  estado: 'ACTIVA',
+  consultorio: CLINIC_NAME,
+  estado: 'PENDIENTE',
 };
 
 export default function Usuarios() {
   const [usuarios, setUsuarios] = useState([]);
+  const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -34,6 +36,14 @@ export default function Usuarios() {
     load();
   }, []);
 
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return usuarios;
+    return usuarios.filter((u) =>
+      `${u.nombre || ''} ${u.correo || ''} ${u.rol || ''}`.toLowerCase().includes(q),
+    );
+  }, [usuarios, query]);
+
   const resetForm = () => {
     setEditingId(null);
     setForm(emptyForm);
@@ -44,8 +54,8 @@ export default function Usuarios() {
     setForm({
       nombre: user.nombre || '',
       correo: user.correo || '',
-      password: '',
       rol: user.rol || 'TUTOR',
+      consultorio: user.consultorio || CLINIC_NAME,
       estado: user.estado || 'ACTIVA',
     });
   };
@@ -61,21 +71,15 @@ export default function Usuarios() {
         correo: form.correo.trim(),
         rol: form.rol,
         estado: form.estado,
+        consultorio: form.consultorio,
       };
-      if (form.password) payload.password = form.password;
 
       if (editingId) {
         await adminService.updateUser(editingId, payload);
-        setSuccess('Usuario actualizado');
+        setSuccess('Usuario actualizado.');
       } else {
-        if (!form.password) {
-          setError('La contraseña es obligatoria al crear un usuario');
-          setSaving(false);
-          return;
-        }
-        payload.password = form.password;
-        await adminService.createUser(payload);
-        setSuccess('Usuario creado');
+        await adminService.createUser({ ...payload, invitacion: true });
+        setSuccess('Invitación enviada para que la persona configure su contraseña. No se comparten contraseñas temporales.');
       }
       resetForm();
       load();
@@ -87,12 +91,12 @@ export default function Usuarios() {
   };
 
   const onDeactivate = async (id) => {
-    if (!window.confirm('¿Desactivar este usuario?')) return;
+    if (!window.confirm('¿Desactivar esta cuenta? Esta acción requiere confirmación.')) return;
     setError('');
     setSuccess('');
     try {
       await adminService.deleteUser(id);
-      setSuccess('Usuario desactivado');
+      setSuccess('Cuenta desactivada.');
       if (editingId === id) resetForm();
       load();
     } catch (err) {
@@ -100,62 +104,48 @@ export default function Usuarios() {
     }
   };
 
-  if (loading) return <LoadingState />;
+  if (loading) return <LoadingState message="Cargando usuarios…" />;
 
   return (
-    <div className="container py-4">
-      <PageHeader
-        title="Usuarios"
-        subtitle="CRUD de cuentas del sistema"
-        breadcrumb={[{ label: 'Panel', link: '/admin' }, { label: 'Usuarios' }]}
-      />
+    <div className="pc-stack">
+      <PageHeader title="Usuarios" subtitle="Invitaciones, roles y desactivación con confirmación" />
+
+      <div className="pc-demo-banner" role="note">
+        Para crear cuentas se envía una invitación para configurar la contraseña. El administrador no obtiene acceso clínico.
+      </div>
 
       {error && <Alert message={error} variant="danger" dismissible onDismiss={() => setError('')} />}
       {success && <Alert message={success} variant="success" dismissible onDismiss={() => setSuccess('')} />}
 
-      <form className="pc-card" style={{ marginBottom: 16 }} onSubmit={onSubmit}>
-        <h3 className="pc-section-title">{editingId ? 'Editar usuario' : 'Nuevo usuario'}</h3>
-        <div className="row g-3">
-          <div className="col-md-3">
-            <label className="form-label" htmlFor="usr-nombre">Nombre</label>
+      <form className="pc-panel" onSubmit={onSubmit}>
+        <h3 className="pc-section-title">{editingId ? 'Editar usuario' : 'Crear por invitación'}</h3>
+        <div className="pc-form-grid">
+          <div className="pc-field">
+            <label className="pc-label pc-required" htmlFor="usr-nombre">Nombre</label>
             <input
               id="usr-nombre"
-              className="form-control"
+              className="pc-input"
               value={form.nombre}
               onChange={(e) => setForm((prev) => ({ ...prev, nombre: e.target.value }))}
               required
             />
           </div>
-          <div className="col-md-3">
-            <label className="form-label" htmlFor="usr-correo">Correo</label>
+          <div className="pc-field">
+            <label className="pc-label pc-required" htmlFor="usr-correo">Correo</label>
             <input
               id="usr-correo"
               type="email"
-              className="form-control"
+              className="pc-input"
               value={form.correo}
               onChange={(e) => setForm((prev) => ({ ...prev, correo: e.target.value }))}
               required
             />
           </div>
-          <div className="col-md-2">
-            <label className="form-label" htmlFor="usr-password">
-              Contraseña {editingId ? '(opcional)' : ''}
-            </label>
-            <input
-              id="usr-password"
-              type="password"
-              className="form-control"
-              value={form.password}
-              onChange={(e) => setForm((prev) => ({ ...prev, password: e.target.value }))}
-              minLength={editingId ? undefined : 8}
-              required={!editingId}
-            />
-          </div>
-          <div className="col-md-2">
-            <label className="form-label" htmlFor="usr-rol">Rol</label>
+          <div className="pc-field">
+            <label className="pc-label pc-required" htmlFor="usr-rol">Rol</label>
             <select
               id="usr-rol"
-              className="form-select"
+              className="pc-select"
               value={form.rol}
               onChange={(e) => setForm((prev) => ({ ...prev, rol: e.target.value }))}
             >
@@ -164,73 +154,98 @@ export default function Usuarios() {
               <option value="ADMINISTRADOR">Administrador</option>
             </select>
           </div>
-          <div className="col-md-2">
-            <label className="form-label" htmlFor="usr-estado">Estado</label>
+          <div className="pc-field">
+            <label className="pc-label" htmlFor="usr-consultorio">Consultorio</label>
+            <input
+              id="usr-consultorio"
+              className="pc-input"
+              value={form.consultorio}
+              onChange={(e) => setForm((prev) => ({ ...prev, consultorio: e.target.value }))}
+            />
+          </div>
+          <div className="pc-field">
+            <label className="pc-label" htmlFor="usr-estado">Estado</label>
             <select
               id="usr-estado"
-              className="form-select"
+              className="pc-select"
               value={form.estado}
               onChange={(e) => setForm((prev) => ({ ...prev, estado: e.target.value }))}
             >
+              <option value="PENDIENTE">Pendiente / invitación</option>
               <option value="ACTIVA">Activa</option>
-              <option value="PENDIENTE">Pendiente</option>
               <option value="SUSPENDIDA">Suspendida</option>
               <option value="DESACTIVADA">Desactivada</option>
             </select>
           </div>
         </div>
-        <div className="d-flex gap-2 mt-3">
-          <button type="submit" className="btn btn-primary" disabled={saving}>
-            {saving ? 'Guardando…' : editingId ? 'Actualizar' : 'Crear'}
+        <div className="pc-actions-row">
+          <button type="submit" className="pc-btn pc-btn-primary" disabled={saving}>
+            {saving ? 'Guardando…' : editingId ? 'Actualizar' : 'Enviar invitación'}
           </button>
           {editingId && (
-            <button type="button" className="btn btn-outline-secondary" onClick={resetForm}>
+            <button type="button" className="pc-btn pc-btn-outline" onClick={resetForm}>
               Cancelar
             </button>
           )}
         </div>
       </form>
 
-      {usuarios.length === 0 ? (
-        <EmptyState title="No hay usuarios" message="Crea el primer usuario con el formulario de arriba." />
+      <div className="pc-field pc-filter-field">
+        <label className="pc-label" htmlFor="usr-search">Buscar</label>
+        <input
+          id="usr-search"
+          className="pc-input"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Nombre, correo o rol"
+        />
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          title={query ? 'Sin resultados' : 'No hay usuarios'}
+          message={query ? 'Ningún usuario coincide con la búsqueda.' : 'Crea el primero con una invitación.'}
+        />
       ) : (
-        <div className="table-responsive">
-          <table className="table table-striped table-hover">
-            <thead>
-              <tr>
-                <th>Nombre</th>
-                <th>Correo</th>
-                <th>Rol</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {usuarios.map((u) => (
-                <tr key={u.id}>
-                  <td>{u.nombre}</td>
-                  <td>{u.correo}</td>
-                  <td>{u.rol}</td>
-                  <td>
-                    <StatusBadge status={u.estado || 'ACTIVA'} />
-                  </td>
-                  <td className="d-flex gap-2">
-                    <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => startEdit(u)}>
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-outline-danger btn-sm"
-                      onClick={() => onDeactivate(u.id)}
-                      disabled={u.estado === 'DESACTIVADA'}
-                    >
-                      Desactivar
-                    </button>
-                  </td>
+        <div className="pc-panel">
+          <div className="pc-table-wrap">
+            <table className="pc-table">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Correo</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filtered.map((u) => (
+                  <tr key={u.id}>
+                    <td>{u.nombre}</td>
+                    <td>{u.correo}</td>
+                    <td>{u.rol}</td>
+                    <td><StatusBadge status={u.estado || 'ACTIVA'} /></td>
+                    <td>
+                      <div className="pc-actions-row">
+                        <button type="button" className="pc-btn pc-btn-secondary pc-btn-compact" onClick={() => startEdit(u)}>
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="pc-btn pc-btn-danger pc-btn-compact"
+                          onClick={() => onDeactivate(u.id)}
+                          disabled={u.estado === 'DESACTIVADA'}
+                        >
+                          Desactivar
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

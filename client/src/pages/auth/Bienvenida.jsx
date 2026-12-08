@@ -8,17 +8,26 @@ const PROFILES = [
   {
     key: 'pediatra',
     title: 'Pediatra',
-    description: 'Gestiona pacientes, consultas, crecimiento, vacunas y agenda del consultorio.',
+    detalle: 'Dra. Mariana López · Clínica Armonía',
+    informacion: 'Pacientes, consultas, crecimiento, vacunas y agenda',
+    action: 'Entrar como pediatra',
+    primary: true,
   },
   {
     key: 'tutor',
     title: 'Tutor',
-    description: 'Consulta el seguimiento de tus hijos, citas y registros autorizados.',
+    detalle: 'Laura García · Vínculo autorizado',
+    informacion: 'Consulta información y citas de Sofía',
+    action: 'Entrar como tutor',
+    primary: false,
   },
   {
     key: 'admin',
     title: 'Administrador',
-    description: 'Administra usuarios, consultorios, verificaciones e incidencias.',
+    detalle: 'Ana Martínez · Administración',
+    informacion: 'Usuarios y consultorios, sin acceso clínico',
+    action: 'Entrar como administrador',
+    primary: false,
   },
 ];
 
@@ -45,50 +54,32 @@ export default function Bienvenida() {
   };
 
   return (
-    <AuthLayout
-      panelTitle="Una sola plataforma, dos presentaciones"
-      panelText="En móvil usas navegación inferior. En web, un menú lateral y paneles más amplios, con los mismos permisos y datos."
-    >
-      <div style={{ marginBottom: 28 }}>
-        <p className="pc-role-chip" style={{ marginBottom: 16 }}>PWA · Web</p>
-        <h1 className="pc-title">PediControl</h1>
-        <p className="pc-subtitle">
-          Seguimiento pediátrico y gestión de consultorios, con una interfaz clara y calmada.
-        </p>
-      </div>
+    <AuthLayout>
+      <span className="pc-badge pc-badge-spaced">Demostración · Datos ficticios</span>
+      <h1 className="pc-title-display">Bienvenido a PediControl</h1>
+      <p className="pc-subtitle">Selecciona tu perfil para explorar la demostración.</p>
 
-      <div className="pc-demo-banner" role="note">
-        La demostración usa <strong>datos ficticios</strong>. En el acceso real, el perfil depende de la cuenta autenticada.
-      </div>
-
-      <h2 className="pc-section-title">Explorar perfiles</h2>
-      <div className="pc-list" style={{ marginBottom: 20 }}>
+      <div className="pc-welcome-list">
         {PROFILES.map((profile) => (
-          <button
-            key={profile.key}
-            type="button"
-            className="pc-list-item"
-            onClick={() => exploreDemo(profile.key)}
-            disabled={Boolean(loadingKey)}
-            style={{ textAlign: 'left', cursor: 'pointer', width: '100%' }}
-          >
-            <div>
-              <strong style={{ display: 'block', marginBottom: 4 }}>{profile.title}</strong>
-              <span className="pc-help">
-                {loadingKey === profile.key ? 'Abriendo demostración…' : profile.description}
-              </span>
+          <div key={profile.key}>
+            <div className="pc-card pc-profile-card">
+              <p className="pc-profile-card__title">{profile.title}</p>
+              <p className="pc-meta">{profile.detalle}</p>
+              <p className="pc-meta">{profile.informacion}</p>
             </div>
-            <span aria-hidden="true" style={{ color: 'var(--pc-primary)' }}>→</span>
-          </button>
+            <button
+              type="button"
+              className={`pc-btn ${profile.primary ? 'pc-btn-primary' : 'pc-btn-secondary'} pc-btn-block`}
+              onClick={() => exploreDemo(profile.key)}
+              disabled={Boolean(loadingKey)}
+            >
+              {loadingKey === profile.key ? 'Abriendo…' : profile.action}
+            </button>
+          </div>
         ))}
-      </div>
 
-      <div className="pc-actions">
-        <Link to={ROUTES.LOGIN} className="pc-btn pc-btn-primary pc-btn-block">
-          Iniciar sesión
-        </Link>
-        <Link to={ROUTES.RECOVER} className="pc-btn pc-btn-outline pc-btn-block">
-          Recuperar contraseña
+        <Link to={ROUTES.LOGIN} className="pc-btn pc-btn-secondary pc-btn-block">
+          Ya tengo una cuenta
         </Link>
       </div>
     </AuthLayout>

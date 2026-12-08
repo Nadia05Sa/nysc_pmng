@@ -9,16 +9,18 @@ export default function EmptyState({
   className = '',
 }) {
   return (
-    <div className={`pc-empty pc-card ${className}`.trim()}>
-      <div aria-hidden="true" style={{ fontSize: 36, marginBottom: 8, color: 'var(--pc-primary)' }}>
+    <div className={`pc-empty pc-panel ${className}`.trim()}>
+      <div className="pc-empty__icon" aria-hidden="true">
         {icon}
       </div>
       <h3 className="pc-section-title">{title}</h3>
-      <p className="pc-subtitle" style={{ marginBottom: action ? 16 : 0 }}>{message}</p>
+      <p className="pc-subtitle">{message}</p>
       {action && actionLabel && (
-        <Button variant="primary" onClick={action}>
-          {actionLabel}
-        </Button>
+        <div className="pc-empty__actions">
+          <Button variant="primary" onClick={action}>
+            {actionLabel}
+          </Button>
+        </div>
       )}
     </div>
   );

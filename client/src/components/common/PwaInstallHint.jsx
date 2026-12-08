@@ -35,9 +35,9 @@ export default function PwaInstallHint() {
   };
 
   return (
-    <div className="pc-card" style={{ marginBottom: 12, background: 'var(--pc-primary-soft)' }}>
-      <p className="pc-section-title" style={{ marginBottom: 6 }}>Instalar PediControl</p>
-      <p className="pc-help" style={{ marginBottom: 12 }}>
+    <div className="pc-card pc-install-hint">
+      <p className="pc-section-title">Instalar PediControl</p>
+      <p className="pc-help">
         Agrega la app a tu dispositivo para un acceso más rápido y uso sin pestaña del navegador.
       </p>
       <div className="pc-actions-row">

@@ -8,48 +8,66 @@ export default function Auditoria() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const load = () => {
+    setLoading(true);
+    setError('');
+    adminService.auditoria()
+      .then((data) => setEventos(Array.isArray(data) ? data : data?.data || []))
+      .catch((err) => setError(err.message || 'No se pudieron cargar los eventos de auditoría'))
+      .finally(() => setLoading(false));
+  };
+
   useEffect(() => {
-    adminService.auditoria().then((data) => {
-      setEventos(Array.isArray(data) ? data : data.data || []);
-      setLoading(false);
-    }).catch((err) => {
-      setError(err.message || 'No se pudieron cargar los eventos de auditoría');
-      setLoading(false);
-    });
+    load();
   }, []);
 
-  if (loading) return <LoadingState />;
-  if (error) return <Alert message={error} variant="danger" dismissible onDismiss={() => setError('')} />;
-  if (eventos.length === 0) {
-    return (
-      <div className="container py-4">
-        <PageHeader title="Auditoría" subtitle="Eventos operativos autorizados" />
-        <EmptyState title="Sin eventos" message="No hay eventos de auditoría registrados." />
-      </div>
-    );
-  }
+  if (loading) return <LoadingState message="Cargando auditoría…" />;
 
   return (
-    <div className="container py-4">
-      <PageHeader title="Auditoría" subtitle="Eventos operativos" breadcrumb={[{ label: 'Panel', link: '/admin' }, { label: 'Auditoría' }]} />
-      <div className="table-responsive">
-        <table className="table table-striped table-hover">
-          <thead>
-            <tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Recurso</th><th>Detalle</th></tr>
-          </thead>
-          <tbody>
-            {eventos.map((e) => (
-              <tr key={e.id}>
-                <td>{e.fecha || '-'}</td>
-                <td>{e.usuario || '-'}</td>
-                <td>{e.accion || '-'}</td>
-                <td>{e.recurso || '-'}</td>
-                <td>{e.detalle || '-'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="pc-stack">
+      <PageHeader title="Auditoría" subtitle="Eventos operativos autorizados" />
+
+      <div className="pc-demo-banner" role="note">
+        El administrador consulta eventos operativos; no obtiene acceso automático a expedientes clínicos.
       </div>
+
+      {error && (
+        <>
+          <Alert message={error} variant="danger" dismissible onDismiss={() => setError('')} />
+          <button type="button" className="pc-btn pc-btn-secondary" onClick={load}>Reintentar</button>
+        </>
+      )}
+
+      {!error && eventos.length === 0 ? (
+        <EmptyState title="Sin eventos" message="No hay eventos de auditoría registrados." />
+      ) : !error ? (
+        <div className="pc-panel">
+          <div className="pc-table-wrap">
+            <table className="pc-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Usuario</th>
+                  <th>Acción</th>
+                  <th>Recurso</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody>
+                {eventos.map((e) => (
+                  <tr key={e.id}>
+                    <td>{e.fecha || '—'}</td>
+                    <td>{e.usuario || '—'}</td>
+                    <td>{e.accion || '—'}</td>
+                    <td>{e.recurso || '—'}</td>
+                    <td>{e.detalle || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

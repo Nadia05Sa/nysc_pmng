@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { appointmentService, minorService } from '../../services';
 import { Alert, EmptyState, LoadingState } from '../../components/common';
-import PageHeader from '../../components/layout/PageHeader';
 import { useAuth } from '../../hooks/useAuth';
 import { ROUTES } from '../../types';
 
@@ -39,46 +38,73 @@ export default function TutorInicio() {
   const nextCita = [...citas]
     .filter((c) => c.inicio && !['cancelada', 'completada'].includes(String(c.estado || '').toLowerCase()))
     .sort((a, b) => new Date(a.inicio) - new Date(b.inicio))[0];
+  const linked = menores[0];
 
   return (
-    <div>
-      <PageHeader
-        title={`Hola, ${firstName}`}
-        subtitle="Resumen de tus menores y citas autorizadas"
-      />
+    <div className="pc-stack">
+      <div className="pc-context-row">
+        <span className="pc-badge">Demostración · Datos ficticios</span>
+      </div>
+
+      <div className="pc-hero">
+        <h2 className="pc-title-display">Hola, {firstName}</h2>
+        <p className="pc-subtitle">
+          Acceso limitado a menores con vínculo autorizado.
+        </p>
+      </div>
 
       <div className="pc-demo-banner" role="note">
-        Los registros mostrados son de demostración. PediControl no sustituye la valoración profesional.
+        Solo puedes consultar la información autorizada de tus menores vinculados.
       </div>
 
       {error && (
-        <Alert
-          message={error}
-          variant="danger"
-          dismissible
-          onDismiss={() => setError('')}
-          title="Error de conexión"
-        />
-      )}
-      {error && (
-        <button type="button" className="pc-btn pc-btn-secondary pc-btn-block" style={{ marginBottom: 14 }} onClick={load}>
-          Reintentar
-        </button>
+        <>
+          <Alert message={error} variant="danger" dismissible onDismiss={() => setError('')} title="Error de conexión" />
+          <button type="button" className="pc-btn pc-btn-secondary" onClick={load}>Reintentar</button>
+        </>
       )}
 
-      <div className="pc-stat-grid" style={{ marginBottom: 16 }}>
+      <div className="pc-stat-grid">
         <div className="pc-stat">
-          <span>Menores vinculados</span>
+          <div>
+            <span>Menores vinculados</span>
+            <div className="pc-help">Vínculo autorizado</div>
+          </div>
           <strong>{menores.length}</strong>
         </div>
         <div className="pc-stat">
-          <span>Citas registradas</span>
+          <div>
+            <span>Citas registradas</span>
+            <div className="pc-help">Solicitudes y confirmadas</div>
+          </div>
           <strong>{citas.length}</strong>
         </div>
       </div>
 
-      <div className="pc-page-grid" style={{ marginBottom: 16 }}>
-        <section>
+      <div className="pc-page-grid">
+        <section className="pc-panel">
+          <h3 className="pc-section-title">Menor vinculado</h3>
+          {linked ? (
+            <Link to={`/tutor/menores/${linked.id}`} className="pc-list-item">
+              <div>
+                <strong>{linked.nombre}</strong>
+                <div className="pc-help">
+                  {linked.fechaNacimiento ? `Nacimiento: ${linked.fechaNacimiento}` : 'Sin fecha de nacimiento'}
+                </div>
+              </div>
+              <span aria-hidden="true">→</span>
+            </Link>
+          ) : (
+            <EmptyState
+              title="Aún no hay menores"
+              message="Registra un menor con vínculo autorizado."
+              action={() => navigate(ROUTES.TUTOR_MINOR_NEW)}
+              actionLabel="Registrar menor"
+            />
+          )}
+        </section>
+
+        <section className="pc-panel">
           <h3 className="pc-section-title">Próxima cita</h3>
           {nextCita ? (
             <Link to={`/tutor/citas/${nextCita.id}`} className="pc-list-item">
@@ -94,43 +120,17 @@ export default function TutorInicio() {
           ) : (
             <EmptyState
               title="Sin citas próximas"
-              message="Cuando tengas una cita confirmada aparecerá aquí."
+              message="Una solicitud enviada no cambia la cita hasta confirmación del consultorio."
               action={() => navigate(ROUTES.TUTOR_CITA_NEW)}
               actionLabel="Solicitar cita"
             />
           )}
         </section>
-
-        <section>
-          <h3 className="pc-section-title">Mis hijos</h3>
-          {menores.length === 0 ? (
-            <EmptyState
-              title="Aún no hay menores"
-              message="Registra un menor con vínculo autorizado para ver su expediente."
-              action={() => navigate(ROUTES.TUTOR_MINOR_NEW)}
-              actionLabel="Registrar menor"
-            />
-          ) : (
-            <div className="pc-list">
-              {menores.slice(0, 3).map((menor) => (
-                <Link key={menor.id} to={`/tutor/menores/${menor.id}`} className="pc-list-item">
-                  <div>
-                    <strong>{menor.nombre}</strong>
-                    <div className="pc-help">
-                      {menor.fechaNacimiento ? `Nacimiento: ${menor.fechaNacimiento}` : 'Sin fecha de nacimiento'}
-                    </div>
-                  </div>
-                  <span aria-hidden="true">→</span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
       </div>
 
       <div className="pc-quick-grid">
-        <button type="button" className="pc-btn pc-btn-primary" onClick={() => navigate(ROUTES.TUTOR_MINORES)}>
-          Ver mis hijos
+        <button type="button" className="pc-btn pc-btn-primary" onClick={() => navigate(ROUTES.TUTOR_SEGUIMIENTO)}>
+          Ver seguimiento
         </button>
         <button type="button" className="pc-btn pc-btn-secondary" onClick={() => navigate(ROUTES.TUTOR_CITAS)}>
           Mis citas

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Alert } from '../../components/common';
+import { Alert } from '../../components/common';
 import PageHeader from '../../components/layout/PageHeader';
 
 export default function Configuracion() {
@@ -21,6 +21,7 @@ export default function Configuracion() {
     e.preventDefault();
     setLoading(true);
     setError('');
+    setSuccess('');
     try {
       await new Promise((r) => setTimeout(r, 800));
       setSuccess('Configuración guardada correctamente');
@@ -32,29 +33,61 @@ export default function Configuracion() {
   };
 
   return (
-    <div className="container py-4">
-      <PageHeader title="Configuración" subtitle="Parámetros generales" breadcrumb={[{ label: 'Panel', link: '/admin' }, { label: 'Configuración' }]} />
+    <div className="pc-stack">
+      <PageHeader title="Configuración" subtitle="Parámetros generales del consultorio" />
+
       {error && <Alert message={error} variant="danger" dismissible onDismiss={() => setError('')} />}
       {success && <Alert message={success} variant="success" dismissible onDismiss={() => setSuccess('')} />}
-      <form onSubmit={handleSubmit} className="row g-3">
-        <div className="col-md-6">
-          <label className="form-label">Nombre de la clínica</label>
-          <input type="text" className="form-control" value={config.nombre_clinica} onChange={handleChange('nombre_clinica')} required />
+
+      <form className="pc-panel" onSubmit={handleSubmit} noValidate>
+        <div className="pc-form-grid">
+          <div className="pc-field">
+            <label className="pc-label pc-required" htmlFor="cfg-nombre">Nombre de la clínica</label>
+            <input
+              id="cfg-nombre"
+              type="text"
+              className="pc-input"
+              value={config.nombre_clinica}
+              onChange={handleChange('nombre_clinica')}
+              required
+            />
+          </div>
+          <div className="pc-field">
+            <label className="pc-label" htmlFor="cfg-email">Correo electrónico</label>
+            <input
+              id="cfg-email"
+              type="email"
+              className="pc-input"
+              value={config.email}
+              onChange={handleChange('email')}
+            />
+          </div>
+          <div className="pc-field">
+            <label className="pc-label" htmlFor="cfg-tel">Teléfono</label>
+            <input
+              id="cfg-tel"
+              type="text"
+              className="pc-input"
+              value={config.telefono}
+              onChange={handleChange('telefono')}
+            />
+          </div>
+          <div className="pc-field">
+            <label className="pc-label" htmlFor="cfg-dir">Dirección</label>
+            <input
+              id="cfg-dir"
+              type="text"
+              className="pc-input"
+              value={config.direccion}
+              onChange={handleChange('direccion')}
+            />
+          </div>
         </div>
-        <div className="col-md-6">
-          <label className="form-label">Correo electrónico</label>
-          <input type="email" className="form-control" value={config.email} onChange={handleChange('email')} />
-        </div>
-        <div className="col-md-6">
-          <label className="form-label">Teléfono</label>
-          <input type="text" className="form-control" value={config.telefono} onChange={handleChange('telefono')} />
-        </div>
-        <div className="col-md-6">
-          <label className="form-label">Dirección</label>
-          <input type="text" className="form-control" value={config.direccion} onChange={handleChange('direccion')} />
-        </div>
-        <div className="col-12 mt-4">
-          <Button variant="primary" type="submit" loading={loading}>Guardar cambios</Button>
+
+        <div className="pc-sticky-actions">
+          <button type="submit" className="pc-btn pc-btn-primary" disabled={loading}>
+            {loading ? 'Guardando…' : 'Guardar cambios'}
+          </button>
         </div>
       </form>
     </div>

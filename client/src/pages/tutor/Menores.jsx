@@ -21,17 +21,12 @@ export default function Menores() {
   if (loading) return <LoadingState message="Cargando menores…" />;
 
   return (
-    <div>
+    <div className="pc-stack">
       <PageHeader
         title="Mis hijos"
         subtitle="Menores con vínculo autorizado"
         action={
-          <button
-            type="button"
-            className="pc-btn pc-btn-primary"
-            style={{ minHeight: 44, padding: '8px 12px' }}
-            onClick={() => navigate(ROUTES.TUTOR_MINOR_NEW)}
-          >
+          <button type="button" className="pc-btn pc-btn-primary" onClick={() => navigate(ROUTES.TUTOR_MINOR_NEW)}>
             Registrar
           </button>
         }
@@ -47,36 +42,42 @@ export default function Menores() {
           actionLabel="Registrar menor"
         />
       ) : (
-        <div className="pc-cards-grid">
-          {minores.map((minor) => (
-            <div key={minor.id} className="pc-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                <strong>{minor.nombre || 'Sin nombre'}</strong>
-                <StatusBadge status={minor.estado || 'activo'} />
-              </div>
-              <div className="pc-help" style={{ marginTop: 6 }}>
-                {minor.fechaNacimiento
-                  ? `Nacimiento: ${new Date(minor.fechaNacimiento).toLocaleDateString('es-MX')}`
-                  : 'Sin fecha de nacimiento'}
-              </div>
-              <div className="pc-actions-row" style={{ marginTop: 12 }}>
-                <button
-                  type="button"
-                  className="pc-btn pc-btn-primary"
-                  onClick={() => navigate(`/tutor/menores/${minor.id}`)}
-                >
-                  Expediente
-                </button>
-                <button
-                  type="button"
-                  className="pc-btn pc-btn-secondary"
-                  onClick={() => navigate(ROUTES.TUTOR_CITA_NEW)}
-                >
-                  Nueva cita
-                </button>
-              </div>
-            </div>
-          ))}
+        <div className="pc-panel">
+          <div className="pc-table-wrap">
+            <table className="pc-table">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Fecha de nacimiento</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {minores.map((minor) => (
+                  <tr key={minor.id}>
+                    <td>{minor.nombre || 'Sin nombre'}</td>
+                    <td>
+                      {minor.fechaNacimiento
+                        ? new Date(minor.fechaNacimiento).toLocaleDateString('es-MX')
+                        : '-'}
+                    </td>
+                    <td><StatusBadge status={minor.estado || 'activo'} /></td>
+                    <td>
+                      <div className="pc-actions-row">
+                        <button type="button" className="pc-btn pc-btn-secondary pc-btn-compact" onClick={() => navigate(`/tutor/menores/${minor.id}`)}>
+                          Expediente
+                        </button>
+                        <button type="button" className="pc-btn pc-btn-outline pc-btn-compact" onClick={() => navigate(ROUTES.TUTOR_CITA_NEW)}>
+                          Nueva cita
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

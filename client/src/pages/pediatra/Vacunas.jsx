@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { minorService } from '../../services';
 import { Alert, EmptyState, LoadingState } from '../../components/common';
@@ -19,15 +19,16 @@ export default function Vacunas() {
       .finally(() => setLoading(false));
   }, []);
 
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return pacientes;
+    return pacientes.filter((p) => String(p.nombre || '').toLowerCase().includes(q));
+  }, [pacientes, query]);
+
   if (loading) return <LoadingState message="Cargando vacunas…" />;
 
-  const filtered = pacientes.filter((p) => {
-    const name = String(p.nombre || '').toLowerCase();
-    return name.includes(query.trim().toLowerCase());
-  });
-
   return (
-    <div>
+    <div className="pc-stack">
       <PageHeader
         title="Vacunas"
         subtitle="Selecciona un paciente autorizado para ver o registrar aplicaciones"
@@ -37,9 +38,7 @@ export default function Vacunas() {
         Solo se muestran pacientes de tu consultorio. Valida campos obligatorios al registrar una aplicación.
       </div>
 
-      {error && <Alert message={error} variant="danger" dismissible onDismiss={() => setError('')} />}
-
-      <div className="pc-field">
+      <div className="pc-field pc-filter-field">
         <label htmlFor="vacunas-search" className="pc-label">Buscar paciente</label>
         <input
           id="vacunas-search"
@@ -50,6 +49,8 @@ export default function Vacunas() {
         />
       </div>
 
+      {error && <Alert message={error} variant="danger" dismissible onDismiss={() => setError('')} />}
+
       {filtered.length === 0 ? (
         <EmptyState
           title={query ? 'Sin resultados' : 'Sin pacientes'}
@@ -58,16 +59,31 @@ export default function Vacunas() {
           actionLabel="Ir a pacientes"
         />
       ) : (
-        <div className="pc-list">
-          {filtered.map((p) => (
-            <Link key={p.id} to={`/pediatra/pacientes/${p.id}/vacunacion`} className="pc-list-item">
-              <div>
-                <strong>{p.nombre}</strong>
-                <div className="pc-help">{p.fechaNacimiento || 'Sin fecha de nacimiento'}</div>
-              </div>
-              <span aria-hidden="true">→</span>
-            </Link>
-          ))}
+        <div className="pc-panel">
+          <div className="pc-table-wrap">
+            <table className="pc-table">
+              <thead>
+                <tr>
+                  <th>Paciente</th>
+                  <th>Fecha de nacimiento</th>
+                  <th>Sexo</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((p) => (
+                  <tr key={p.id}>
+                    <td>{p.nombre}</td>
+                    <td>{p.fechaNacimiento || '-'}</td>
+                    <td>{p.genero || p.sexo || '-'}</td>
+                    <td>
+                      <Link to={`/pediatra/pacientes/${p.id}/vacunacion`}>Registrar / ver vacunas →</Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

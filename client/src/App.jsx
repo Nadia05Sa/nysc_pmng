@@ -19,23 +19,30 @@ const TutorDetalleMenor = lazy(() => import('./pages/tutor/DetalleMenor'));
 const TutorCitas = lazy(() => import('./pages/tutor/Citas'));
 const TutorNuevaCita = lazy(() => import('./pages/tutor/NuevaCita'));
 const TutorDetalleCita = lazy(() => import('./pages/tutor/DetalleCita'));
+const TutorSeguimiento = lazy(() => import('./pages/tutor/Seguimiento'));
 const TutorPerfil = lazy(() => import('./pages/tutor/Perfil'));
 
 const PediatraInicio = lazy(() => import('./pages/pediatra/Inicio'));
 const PediatraAgenda = lazy(() => import('./pages/pediatra/Agenda'));
 const PediatraDetalleCita = lazy(() => import('./pages/pediatra/DetalleCita'));
 const PediatraPacientes = lazy(() => import('./pages/pediatra/Pacientes'));
+const PediatraRegistrarPaciente = lazy(() => import('./pages/pediatra/RegistrarPaciente'));
 const PediatraDetallePaciente = lazy(() => import('./pages/pediatra/DetallePaciente'));
+const PediatraConsultas = lazy(() => import('./pages/pediatra/Consultas'));
 const PediatraRegistrarConsulta = lazy(() => import('./pages/pediatra/RegistrarConsulta'));
+const PediatraCrecimientoHub = lazy(() => import('./pages/pediatra/CrecimientoHub'));
 const PediatraCrecimiento = lazy(() => import('./pages/pediatra/Crecimiento'));
 const PediatraVacunacion = lazy(() => import('./pages/pediatra/Vacunacion'));
 const PediatraVacunas = lazy(() => import('./pages/pediatra/Vacunas'));
+const PediatraNuevaCita = lazy(() => import('./pages/pediatra/NuevaCita'));
 const PediatraPerfil = lazy(() => import('./pages/pediatra/Perfil'));
 
 const AdminPanel = lazy(() => import('./pages/admin/Panel'));
 const AdminUsuarios = lazy(() => import('./pages/admin/Usuarios'));
 const AdminPediatras = lazy(() => import('./pages/admin/Pediatras'));
 const AdminConsultorios = lazy(() => import('./pages/admin/Consultorios'));
+const AdminVerificaciones = lazy(() => import('./pages/admin/Verificaciones'));
+const AdminIncidencias = lazy(() => import('./pages/admin/Incidencias'));
 const AdminAgenda = lazy(() => import('./pages/admin/Agenda'));
 const AdminCatalogos = lazy(() => import('./pages/admin/Catalogos'));
 const AdminAuditoria = lazy(() => import('./pages/admin/Auditoria'));
@@ -102,6 +109,7 @@ const router = createBrowserRouter([
                   { path: 'menores', element: <TutorMenores /> },
                   { path: 'menores/nuevo', element: <TutorRegistrarMenor /> },
                   { path: 'menores/:minorId', element: <TutorDetalleMenor /> },
+                  { path: 'seguimiento', element: <TutorSeguimiento /> },
                   { path: 'citas', element: <TutorCitas /> },
                   { path: 'citas/nueva', element: <TutorNuevaCita /> },
                   { path: 'citas/:appointmentId', element: <TutorDetalleCita /> },
@@ -114,10 +122,14 @@ const router = createBrowserRouter([
                 children: [
                   { index: true, element: <PediatraInicio /> },
                   { path: 'agenda', element: <PediatraAgenda /> },
+                  { path: 'citas/nueva', element: <PediatraNuevaCita /> },
                   { path: 'citas/:appointmentId', element: <PediatraDetalleCita /> },
                   { path: 'pacientes', element: <PediatraPacientes /> },
+                  { path: 'pacientes/nuevo', element: <PediatraRegistrarPaciente /> },
                   { path: 'pacientes/:minorId', element: <PediatraDetallePaciente /> },
+                  { path: 'consultas', element: <PediatraConsultas /> },
                   { path: 'consultas/nueva', element: <PediatraRegistrarConsulta /> },
+                  { path: 'crecimiento', element: <PediatraCrecimientoHub /> },
                   { path: 'pacientes/:minorId/crecimiento', element: <PediatraCrecimiento /> },
                   { path: 'pacientes/:minorId/vacunacion', element: <PediatraVacunacion /> },
                   { path: 'vacunas', element: <PediatraVacunas /> },
@@ -132,6 +144,8 @@ const router = createBrowserRouter([
                   { path: 'usuarios', element: <AdminUsuarios /> },
                   { path: 'pediatras', element: <AdminPediatras /> },
                   { path: 'consultorios', element: <AdminConsultorios /> },
+                  { path: 'verificaciones', element: <AdminVerificaciones /> },
+                  { path: 'incidencias', element: <AdminIncidencias /> },
                   { path: 'agenda', element: <AdminAgenda /> },
                   { path: 'catalogos', element: <AdminCatalogos /> },
                   { path: 'auditoria', element: <AdminAuditoria /> },

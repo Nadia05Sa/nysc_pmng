@@ -27,40 +27,30 @@ export default function Citas() {
   if (loading) return <LoadingState message="Cargando citas…" />;
 
   return (
-    <div>
+    <div className="pc-stack">
       <PageHeader
         title="Mis citas"
         subtitle="Listado, filtros y detalle"
         action={
-          <button
-            type="button"
-            className="pc-btn pc-btn-primary"
-            style={{ minHeight: 44, padding: '8px 12px' }}
-            onClick={() => navigate(ROUTES.TUTOR_CITA_NEW)}
-          >
+          <button type="button" className="pc-btn pc-btn-primary" onClick={() => navigate(ROUTES.TUTOR_CITA_NEW)}>
             Solicitar
           </button>
         }
       />
 
       <div className="pc-alert pc-alert-info" role="status">
-        <span aria-hidden="true">ℹ</span>
-        <div>
-          <strong style={{ display: 'block', marginBottom: 2 }}>Solicitud ≠ confirmación</strong>
-          <div style={{ fontSize: 14 }}>
+        <span className="pc-alert__icon" aria-hidden="true">ℹ</span>
+        <div className="pc-alert__body">
+          <strong className="pc-alert__title">Solicitud ≠ confirmación</strong>
+          <div className="pc-alert__message">
             Enviar una solicitud de reprogramación o cancelación no significa que el cambio esté aprobado.
           </div>
         </div>
       </div>
 
-      <div className="pc-field">
+      <div className="pc-field pc-filter-field">
         <label htmlFor="tutor-cita-filter" className="pc-label">Filtrar</label>
-        <select
-          id="tutor-cita-filter"
-          className="pc-select"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        >
+        <select id="tutor-cita-filter" className="pc-select" value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="todas">Todas</option>
           <option value="solicitada">Solicitudes enviadas</option>
           <option value="pendiente">Pendientes</option>
@@ -79,19 +69,31 @@ export default function Citas() {
           actionLabel="Solicitar cita"
         />
       ) : (
-        <div className="pc-list pc-list-dense">
-          {filtered.map((cita) => (
-            <Link key={cita.id} to={`/tutor/citas/${cita.id}`} className="pc-list-item">
-              <div>
-                <strong>{cita.menorNombre || 'Cita'}</strong>
-                <div className="pc-help">
-                  {cita.inicio ? new Date(cita.inicio).toLocaleString('es-MX') : 'Sin fecha'}
-                  {cita.pediatraNombre ? ` · ${cita.pediatraNombre}` : ''}
-                </div>
-              </div>
-              <StatusBadge status={cita.estado || 'pendiente'} />
-            </Link>
-          ))}
+        <div className="pc-panel">
+          <div className="pc-table-wrap">
+            <table className="pc-table">
+              <thead>
+                <tr>
+                  <th>Fecha/Hora</th>
+                  <th>Menor</th>
+                  <th>Pediatra</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((cita) => (
+                  <tr key={cita.id}>
+                    <td>{cita.inicio ? new Date(cita.inicio).toLocaleString('es-MX') : '-'}</td>
+                    <td>{cita.menorNombre || '-'}</td>
+                    <td>{cita.pediatraNombre || '-'}</td>
+                    <td><StatusBadge status={cita.estado || 'pendiente'} /></td>
+                    <td><Link to={`/tutor/citas/${cita.id}`}>Ver detalle →</Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

@@ -4,10 +4,11 @@ export default function StatusBadge({ status, className = '' }) {
   const variants = {
     pendiente: 'pc-badge-warning',
     solicitada: 'pc-badge-warning',
+    programada: '',
     confirmada: 'pc-badge-success',
     cancelada: 'pc-badge-danger',
-    completada: 'pc-badge',
-    en_atencion: 'pc-badge',
+    completada: '',
+    en_atencion: '',
     no_asistio: 'pc-badge-danger',
     activo: 'pc-badge-success',
     inactivo: 'pc-badge-danger',
@@ -19,6 +20,7 @@ export default function StatusBadge({ status, className = '' }) {
   const labels = {
     pendiente: 'Pendiente',
     solicitada: 'Solicitud enviada',
+    programada: 'Programada',
     confirmada: 'Confirmada',
     cancelada: 'Cancelada',
     completada: 'Completada',

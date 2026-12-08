@@ -27,20 +27,19 @@ export default function Alert({
       className={`pc-alert pc-alert-${variant} ${className}`.trim()}
       role={variant === 'danger' || variant === 'warning' ? 'alert' : 'status'}
     >
-      <span aria-hidden="true" style={{ fontWeight: 700, minWidth: 18 }}>
+      <span className="pc-alert__icon" aria-hidden="true">
         {ICONS[variant] || ICONS.info}
       </span>
-      <div style={{ flex: 1 }}>
-        <strong style={{ display: 'block', marginBottom: 2, fontSize: 13 }}>
+      <div className="pc-alert__body">
+        <strong className="pc-alert__title">
           {title || LABELS[variant] || LABELS.info}
         </strong>
-        <div style={{ fontSize: 14 }}>{message}</div>
+        <div className="pc-alert__message">{message}</div>
       </div>
       {dismissible && (
         <button
           type="button"
-          className="pc-btn pc-btn-outline"
-          style={{ minHeight: 36, padding: '4px 10px', fontSize: 12 }}
+          className="pc-btn pc-btn-outline pc-btn-compact"
           onClick={onDismiss}
           aria-label="Cerrar aviso"
         >

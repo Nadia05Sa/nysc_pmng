@@ -21,8 +21,8 @@ function SimpleChart({ points, label, unit }) {
     .join(' ');
 
   return (
-    <div className="pc-card" style={{ marginBottom: 12 }}>
-      <h4 className="pc-section-title" style={{ fontSize: 15 }}>{label}</h4>
+    <div className="pc-card pc-chart-card">
+      <h4 className="pc-section-title">{label}</h4>
       <svg viewBox={`0 0 ${width} ${height}`} width="100%" height="120" role="img" aria-label={`Gráfica de ${label}`}>
         <path d={path} fill="none" stroke="#9B82B6" strokeWidth="3" strokeLinecap="round" />
         {points.map((p, index) => {
@@ -31,7 +31,7 @@ function SimpleChart({ points, label, unit }) {
           return <circle key={`${p.fecha}-${index}`} cx={x} cy={y} r="4" fill="#3B2C35" />;
         })}
       </svg>
-      <p className="pc-help" style={{ margin: 0 }}>
+      <p className="pc-help">
         Solo mediciones registradas ({unit}). Sin percentiles ni diagnósticos automáticos.
       </p>
     </div>
@@ -127,7 +127,7 @@ export default function Crecimiento() {
       {error && <Alert message={error} variant="danger" dismissible onDismiss={() => setError('')} />}
       {success && <Alert message={success} variant="success" dismissible onDismiss={() => setSuccess('')} />}
 
-      <div className="pc-actions-row" style={{ marginBottom: 14 }}>
+      <div className="pc-actions-row">
         <button type="button" className="pc-btn pc-btn-primary" onClick={() => setShowForm((v) => !v)}>
           {showForm ? 'Ocultar formulario' : 'Agregar medición'}
         </button>
@@ -137,30 +137,32 @@ export default function Crecimiento() {
       </div>
 
       {showForm && (
-        <form className="pc-card" onSubmit={handleSubmit} noValidate style={{ marginBottom: 14 }}>
+        <form className="pc-panel" onSubmit={handleSubmit} noValidate>
           <h3 className="pc-section-title">Nueva medición</h3>
-          <div className="pc-field">
-            <label className="pc-label pc-required" htmlFor="fecha">Fecha</label>
-            <input id="fecha" type="date" className="pc-input" value={form.fecha} onChange={(e) => setForm({ ...form, fecha: e.target.value })} />
-            {fieldErrors.fecha && <div className="pc-field-error" role="alert">{fieldErrors.fecha}</div>}
-          </div>
-          <div className="pc-field">
-            <label className="pc-label pc-required" htmlFor="peso">Peso (kg)</label>
-            <input id="peso" type="number" step="0.01" min="0.01" className="pc-input" value={form.pesoKg} onChange={(e) => setForm({ ...form, pesoKg: e.target.value })} />
-            {fieldErrors.pesoKg && <div className="pc-field-error" role="alert">{fieldErrors.pesoKg}</div>}
-          </div>
-          <div className="pc-field">
-            <label className="pc-label pc-required" htmlFor="talla">Talla (cm)</label>
-            <input id="talla" type="number" step="0.1" min="0.1" className="pc-input" value={form.tallaCm} onChange={(e) => setForm({ ...form, tallaCm: e.target.value })} />
-            {fieldErrors.tallaCm && <div className="pc-field-error" role="alert">{fieldErrors.tallaCm}</div>}
-          </div>
-          <div className="pc-field">
-            <label className="pc-label" htmlFor="pc">Perímetro cefálico (cm)</label>
-            <input id="pc" type="number" step="0.1" className="pc-input" value={form.perimetroCefalicoCm} onChange={(e) => setForm({ ...form, perimetroCefalicoCm: e.target.value })} />
-          </div>
-          <div className="pc-field">
-            <label className="pc-label" htmlFor="notas">Notas</label>
-            <input id="notas" className="pc-input" value={form.notas} onChange={(e) => setForm({ ...form, notas: e.target.value })} />
+          <div className="pc-form-grid">
+            <div className="pc-field">
+              <label className="pc-label pc-required" htmlFor="fecha">Fecha</label>
+              <input id="fecha" type="date" className="pc-input" value={form.fecha} onChange={(e) => setForm({ ...form, fecha: e.target.value })} />
+              {fieldErrors.fecha && <div className="pc-field-error" role="alert">{fieldErrors.fecha}</div>}
+            </div>
+            <div className="pc-field">
+              <label className="pc-label pc-required" htmlFor="peso">Peso (kg)</label>
+              <input id="peso" type="number" step="0.01" min="0.01" className="pc-input" value={form.pesoKg} onChange={(e) => setForm({ ...form, pesoKg: e.target.value })} />
+              {fieldErrors.pesoKg && <div className="pc-field-error" role="alert">{fieldErrors.pesoKg}</div>}
+            </div>
+            <div className="pc-field">
+              <label className="pc-label pc-required" htmlFor="talla">Talla (cm)</label>
+              <input id="talla" type="number" step="0.1" min="0.1" className="pc-input" value={form.tallaCm} onChange={(e) => setForm({ ...form, tallaCm: e.target.value })} />
+              {fieldErrors.tallaCm && <div className="pc-field-error" role="alert">{fieldErrors.tallaCm}</div>}
+            </div>
+            <div className="pc-field">
+              <label className="pc-label" htmlFor="pc">Perímetro cefálico (cm)</label>
+              <input id="pc" type="number" step="0.1" className="pc-input" value={form.perimetroCefalicoCm} onChange={(e) => setForm({ ...form, perimetroCefalicoCm: e.target.value })} />
+            </div>
+            <div className="pc-field pc-field-span">
+              <label className="pc-label" htmlFor="notas">Notas</label>
+              <input id="notas" className="pc-input" value={form.notas} onChange={(e) => setForm({ ...form, notas: e.target.value })} />
+            </div>
           </div>
           <div className="pc-sticky-actions">
             <button type="submit" className="pc-btn pc-btn-primary pc-btn-block" disabled={submitting}>
@@ -173,23 +175,39 @@ export default function Crecimiento() {
         </form>
       )}
 
-      <SimpleChart points={pesoPoints} label="Peso por fecha" unit="kg" />
-      <SimpleChart points={tallaPoints} label="Talla por fecha" unit="cm" />
+      <div className="pc-cards-stack">
+        <SimpleChart points={pesoPoints} label="Peso por fecha" unit="kg" />
+        <SimpleChart points={tallaPoints} label="Talla por fecha" unit="cm" />
+      </div>
 
       {sorted.length === 0 ? (
         <EmptyState title="No hay mediciones" message="Agrega la primera medición de crecimiento." />
       ) : (
-        <div className="pc-list">
-          {sorted.map((m) => (
-            <div key={m.id} className="pc-card">
-              <strong>{m.fecha || 'Sin fecha'}</strong>
-              <div className="pc-help" style={{ marginTop: 6 }}>
-                Peso: {m.pesoKg ?? m.peso ?? '-'} kg · Talla: {m.tallaCm ?? m.talla ?? '-'} cm
-                {m.perimetroCefalicoCm ? ` · PC: ${m.perimetroCefalicoCm} cm` : ''}
-              </div>
-              {m.notas && <div className="pc-help">{m.notas}</div>}
-            </div>
-          ))}
+        <div className="pc-panel">
+          <div className="pc-table-wrap">
+            <table className="pc-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Peso (kg)</th>
+                  <th>Talla (cm)</th>
+                  <th>PC (cm)</th>
+                  <th>Notas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sorted.map((m) => (
+                  <tr key={m.id}>
+                    <td>{m.fecha || 'Sin fecha'}</td>
+                    <td>{m.pesoKg ?? m.peso ?? '—'}</td>
+                    <td>{m.tallaCm ?? m.talla ?? '—'}</td>
+                    <td>{m.perimetroCefalicoCm ?? '—'}</td>
+                    <td>{m.notas || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

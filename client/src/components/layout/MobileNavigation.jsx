@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { getPrimaryNav } from './navConfig';
+import { getMobileNav } from './navConfig';
 
 function NavItem({ to, end, icon, label }) {
   return (
@@ -9,14 +9,16 @@ function NavItem({ to, end, icon, label }) {
       className={({ isActive }) => `pc-nav-item${isActive ? ' active' : ''}`}
       aria-label={label}
     >
-      <span className="pc-nav-icon" aria-hidden="true">{icon}</span>
+      <span className="pc-nav-icon" aria-hidden="true">
+        <img src={icon} alt="" />
+      </span>
       <span>{label}</span>
     </NavLink>
   );
 }
 
 export default function MobileNavigation({ user }) {
-  const items = getPrimaryNav(user?.role);
+  const items = getMobileNav(user?.role);
   if (!items.length) return null;
 
   return (
