@@ -46,6 +46,8 @@ pipeline {
                         export IMAGE_TAG=prod
                         docker compose -p pmng -f ${COMPOSE_FILE} --env-file "$ENV_FILE" up -d --build pmng-backend pmng-frontend
                         docker compose -p pmng -f ${COMPOSE_FILE} --env-file "$ENV_FILE" ps
+                        # nginx cachea la IP del contenedor; tras recrearlo hay que recargar.
+                        docker exec nginx nginx -s reload
                     '''
                 }
             }
