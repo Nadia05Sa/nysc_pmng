@@ -1,6 +1,16 @@
-const CACHE_NAME = 'pedicontrol-shell-v1';
+const CACHE_NAME = 'pedicontrol-shell-v2';
 const OFFLINE_URL = '/offline.html';
-const PRECACHE = ['/', '/index.html', OFFLINE_URL, '/manifest.webmanifest', '/icons/icon.svg'];
+const PRECACHE = [
+  '/',
+  '/index.html',
+  OFFLINE_URL,
+  '/manifest.webmanifest',
+  '/icons/icon.svg',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
+  '/icons/apple-touch-icon.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
