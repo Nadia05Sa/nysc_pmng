@@ -1,91 +1,90 @@
+// Multibranch: develop -> test -> prod.
+// develop/test construyen imágenes (validación) y promueven; prod despliega en /pmng.
+// Con 1.9 GB de RAM solo corre una instancia (Java + MySQL), la de prod.
 pipeline {
     agent any
 
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+    }
+
     environment {
-        COMPOSE_PROJECT_NAME = 'pmng'
         COMPOSE_FILE = 'docker-compose.yml'
+        PROMOTE_TO = "${env.BRANCH_NAME == 'develop' ? 'test' : (env.BRANCH_NAME == 'test' ? 'prod' : '')}"
     }
 
     stages {
-        stage('Preparar') {
-            steps {
-                script {
-                    def rawBranch = env.BRANCH_NAME ?: env.GIT_BRANCH ?: env.gitlabBranch ?: 'develop'
-                    def branch = rawBranch.replaceAll('^origin/', '').replaceAll('^refs/heads/', '')
-                    env.DEPLOY_BRANCH = branch
-                    env.IMAGE_TAG = (branch == 'prod') ? 'prod' : ((branch == 'test') ? 'test' : 'dev')
-
-                    if (branch == 'prod') {
-                        env.ENV_CREDENTIAL_ID = 'pmng-env-prod'
-                    } else if (branch == 'test') {
-                        env.ENV_CREDENTIAL_ID = 'pmng-env-test'
-                    } else {
-                        env.ENV_CREDENTIAL_ID = 'pmng-env'
-                    }
-
-                    echo "Rama detectada: ${env.DEPLOY_BRANCH}"
-                    echo "IMAGE_TAG: ${env.IMAGE_TAG}"
-                    echo "Credential: ${env.ENV_CREDENTIAL_ID}"
-                }
-            }
-        }
-
         stage('Verificar Docker') {
             steps {
                 sh '''
-                    if ! docker info >/dev/null 2>&1; then
-                      echo "ERROR: Docker no está corriendo. Abre Docker Desktop y vuelve a lanzar el job."
-                      exit 1
-                    fi
+                    docker info >/dev/null
                     docker network inspect pmng-net >/dev/null 2>&1 || docker network create pmng-net
                 '''
             }
         }
 
-        stage('Detener servicios') {
+        stage('Build') {
+            when {
+                not { branch 'prod' }
+            }
             steps {
-                withCredentials([file(credentialsId: "${env.ENV_CREDENTIAL_ID}", variable: 'ENV_FILE')]) {
+                withCredentials([file(credentialsId: 'pmng-env-prod', variable: 'ENV_FILE')]) {
                     sh '''
-                        export IMAGE_TAG=${IMAGE_TAG}
-                        docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file "$ENV_FILE" down || true
+                        export IMAGE_TAG=ci-${BRANCH_NAME}
+                        docker compose -p pmng-ci -f ${COMPOSE_FILE} --env-file "$ENV_FILE" build pmng-backend pmng-frontend
                     '''
                 }
             }
         }
 
-        stage('Eliminar imagenes') {
+        stage('Desplegar prod') {
+            when { branch 'prod' }
             steps {
-                withCredentials([file(credentialsId: "${env.ENV_CREDENTIAL_ID}", variable: 'ENV_FILE')]) {
+                withCredentials([file(credentialsId: 'pmng-env-prod', variable: 'ENV_FILE')]) {
                     sh '''
-                        export IMAGE_TAG=${IMAGE_TAG}
-                        IMAGES=$(docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file "$ENV_FILE" config --images | sort -u)
-                        for IMAGE in $IMAGES; do
-                            echo "Eliminando imagen: $IMAGE"
-                            docker rmi "$IMAGE" || true
-                        done
+                        export IMAGE_TAG=prod
+                        docker compose -p pmng -f ${COMPOSE_FILE} --env-file "$ENV_FILE" up -d --build pmng-backend pmng-frontend
+                        docker compose -p pmng -f ${COMPOSE_FILE} --env-file "$ENV_FILE" ps
                     '''
                 }
             }
         }
 
-        stage('Construir proyecto') {
+        stage('Salud') {
+            when { branch 'prod' }
             steps {
-                withCredentials([file(credentialsId: "${env.ENV_CREDENTIAL_ID}", variable: 'ENV_FILE')]) {
-                    sh '''
-                        export IMAGE_TAG=${IMAGE_TAG}
-                        docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file "$ENV_FILE" build --no-cache
-                    '''
-                }
+                sh '''
+                    for i in $(seq 1 36); do
+                      front=$(curl -sk -o /dev/null -w "%{http_code}" https://nadyta.duckdns.org/pmng/)
+                      api=$(curl -sk -o /dev/null -w "%{http_code}" https://nadyta.duckdns.org/pmng-api/)
+                      echo "intento $i front=$front api=$api"
+                      if [ "$front" = "200" ] && [ "$api" -ge 200 ] && [ "$api" -lt 500 ]; then
+                        echo "pmng sano"; exit 0
+                      fi
+                      sleep 5
+                    done
+                    echo "pmng no respondió"; exit 1
+                '''
             }
         }
 
-        stage('Levantar servicios') {
+        stage('Promover') {
+            when {
+                anyOf { branch 'develop'; branch 'test' }
+            }
             steps {
-                withCredentials([file(credentialsId: "${env.ENV_CREDENTIAL_ID}", variable: 'ENV_FILE')]) {
+                withCredentials([usernamePassword(credentialsId: 'usuario-git', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
                     sh '''
-                        export IMAGE_TAG=${IMAGE_TAG}
-                        docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file "$ENV_FILE" up -d
-                        docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file "$ENV_FILE" ps
+                        REPO=$(git config --get remote.origin.url | sed -E 's#^https://([^@]+@)?##')
+                        AUTH_URL="https://${GIT_USER}:${GIT_TOKEN}@${REPO}"
+                        git config user.name "Jenkins CI"
+                        git config user.email "jenkins@nadyta.duckdns.org"
+                        git fetch -q "$AUTH_URL" "+refs/heads/${PROMOTE_TO}:refs/remotes/promo/${PROMOTE_TO}"
+                        git checkout -q -B "promo-${PROMOTE_TO}" "refs/remotes/promo/${PROMOTE_TO}"
+                        git merge --no-edit -m "Promote ${BRANCH_NAME} to ${PROMOTE_TO} (build ${BUILD_NUMBER})" "$GIT_COMMIT"
+                        git push -q "$AUTH_URL" "HEAD:${PROMOTE_TO}"
+                        echo "Promovido ${BRANCH_NAME} -> ${PROMOTE_TO}"
                     '''
                 }
             }
@@ -93,11 +92,8 @@ pipeline {
     }
 
     post {
-        success {
-            echo 'Pipeline finalizado correctamente.'
-        }
-        failure {
-            echo 'Error durante la ejecución del pipeline.'
+        always {
+            sh 'docker image prune -f >/dev/null 2>&1 || true'
         }
     }
 }
