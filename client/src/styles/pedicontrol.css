@@ -350,6 +350,7 @@ img {
 
 .pc-auth-illustration {
   flex: 0 1 auto;
+  margin-left: auto;
   width: 132px;
   max-width: 42%;
   pointer-events: none;
