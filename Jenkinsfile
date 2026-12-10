@@ -1,6 +1,6 @@
 // Multibranch: develop -> test -> prod.
-// develop/test construyen imágenes (validación) y promueven; prod despliega en /pmng.
-// Con 1.9 GB de RAM solo corre una instancia (Java + MySQL), la de prod.
+// develop construye (validación) y promueve a test; test despliega en /pmng-test;
+// prod despliega en /pmng solo con push directo a prod. Test usa el mismo pmng-mysql con otra base.
 pipeline {
     agent any
 
@@ -11,7 +11,8 @@ pipeline {
 
     environment {
         COMPOSE_FILE = 'docker-compose.yml'
-        PROMOTE_TO = "${env.BRANCH_NAME == 'develop' ? 'test' : (env.BRANCH_NAME == 'test' ? 'prod' : '')}"
+        PROMOTE_TO = 'test'
+        URL_BASE = "${env.BRANCH_NAME == 'test' ? 'https://nadyta.duckdns.org/pmng-test' : 'https://nadyta.duckdns.org/pmng'}"
     }
 
     stages {
@@ -25,14 +26,25 @@ pipeline {
         }
 
         stage('Build') {
-            when {
-                not { branch 'prod' }
-            }
+            when { branch 'develop' }
             steps {
                 withCredentials([file(credentialsId: 'pmng-env-prod', variable: 'ENV_FILE')]) {
                     sh '''
                         export IMAGE_TAG=ci-${BRANCH_NAME}
                         docker compose -p pmng-ci -f ${COMPOSE_FILE} --env-file "$ENV_FILE" build pmng-backend pmng-frontend
+                    '''
+                }
+            }
+        }
+
+        stage('Desplegar test') {
+            when { branch 'test' }
+            steps {
+                withCredentials([file(credentialsId: 'pmng-env-prod', variable: 'ENV_FILE')]) {
+                    sh '''
+                        docker compose -p pmng-test -f docker-compose.test.yml --env-file "$ENV_FILE" up -d --build
+                        docker compose -p pmng-test -f docker-compose.test.yml --env-file "$ENV_FILE" ps
+                        docker exec nginx nginx -s reload
                     '''
                 }
             }
@@ -54,12 +66,12 @@ pipeline {
         }
 
         stage('Salud') {
-            when { branch 'prod' }
+            when { anyOf { branch 'test'; branch 'prod' } }
             steps {
                 sh '''
                     for i in $(seq 1 36); do
-                      front=$(curl -sk -o /dev/null -w "%{http_code}" https://nadyta.duckdns.org/pmng/)
-                      api=$(curl -sk -o /dev/null -w "%{http_code}" https://nadyta.duckdns.org/pmng-api/)
+                      front=$(curl -sk -o /dev/null -w "%{http_code}" ${URL_BASE}/)
+                      api=$(curl -sk -o /dev/null -w "%{http_code}" ${URL_BASE}-api/)
                       echo "intento $i front=$front api=$api"
                       if [ "$front" = "200" ] && [ "$api" -ge 200 ] && [ "$api" -lt 500 ]; then
                         echo "pmng sano"; exit 0
@@ -72,9 +84,7 @@ pipeline {
         }
 
         stage('Promover') {
-            when {
-                anyOf { branch 'develop'; branch 'test' }
-            }
+            when { branch 'develop' }
             steps {
                 withCredentials([usernamePassword(credentialsId: 'usuario-git', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
                     sh '''

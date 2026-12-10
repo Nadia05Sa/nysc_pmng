@@ -1,0 +1,48 @@
+# Entorno test en el EC2 compartido: /pmng-test/ y /pmng-test-api/.
+# Reutiliza el contenedor pmng-mysql de prod con otra base (ENV_DB_NAME_TEST).
+services:
+  pmng-backend-test:
+    image: backend:test
+    build:
+      context: ./Service
+    container_name: pmng-servicios-test
+    environment:
+      DC_SERVER_PORT: 8080
+      DC_DB_HOST: ${ENV_DB_HOST}
+      DC_DB_PORT: ${ENV_DB_PORT:-3306}
+      DC_DB_NAME: ${ENV_DB_NAME_TEST:-people-test}
+      DC_DB_USER: ${ENV_DB_USER}
+      DC_DB_PASS: ${ENV_DB_PASS}
+      JWT_SECRET: ${JWT_SECRET:-cambia_esta_clave_jwt_larga}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://nadyta.duckdns.org}
+      # La instancia tiene 1.9 GB compartidos con prod, Queque y Jenkins.
+      JAVA_TOOL_OPTIONS: -Xmx256m -XX:+UseSerialGC
+    expose:
+      - "8080"
+    networks:
+      - pmng-net
+      - proxy-net
+    restart: unless-stopped
+
+  pmng-frontend-test:
+    image: frontend:test
+    build:
+      context: ./client
+      args:
+        VITE_BASE: /pmng-test/
+        VITE_API_BASE_URL: /pmng-test-api
+    container_name: pmng-cliente-test
+    expose:
+      - "80"
+    networks:
+      - proxy-net
+    restart: unless-stopped
+    depends_on:
+      - pmng-backend-test
+
+networks:
+  pmng-net:
+    external: true
+  proxy-net:
+    external: true
+    name: ${PROXY_NETWORK:-enviroment_default}
